@@ -50,7 +50,7 @@
 
 ## Open Issues
 
-- Never built on a real screen; nothing committed or pushed
+- Never built on a real screen; repo is private (github.com/joekeslar/tessera-pentair-pool): the app may need it public
 
 ---
 

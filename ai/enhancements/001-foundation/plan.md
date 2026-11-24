@@ -71,7 +71,7 @@ then on the real screen.
 ### Phase 4 — Release 0.1.0
 - [ ] On the real screen against the real IntelliCenter: every workflow in spec §5, plus HA integration stopped
 - [x] README (`## Set up` with Fill from a device), CHANGELOG `## 0.1.0`, `store.png` via `store_image.py`
-- [ ] Push to GitHub; add the repo URL in the Tessera app; note any board not tried
+- [ ] Push to GitHub (done 2026-11-24, private repo); add the repo URL in the Tessera app; note any board not tried
 
 ---
 
