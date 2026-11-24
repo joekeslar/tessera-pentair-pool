@@ -1,0 +1,57 @@
+# Pentair pool: a Pentair IntelliCenter pool and spa on a whole page of the screen. It reads and controls the entities
+# of Home Assistant's Pentair IntelliCenter integration (HACS) that the person picks in the tile's inspector. Every
+# name, label and hint below is a key into translations/en.json, part "app" (docs/MANIFEST.md has every field).
+id: pentair_pool
+version: 0.1.0
+# 0.25 a tile that is only the whole page; 0.26 more than 12 options, from_device, matches and device_class, group.
+api: "0.26"
+icon: pool
+maintainer: joekeslar
+license: MIT
+stage: beta
+topics: [home]
+requires:
+  esphome: 2026.6.2
+boards: any
+flash_kb: 30
+
+permissions:
+  # Pool and spa on and off, feature circuits and lights on and off, a body's heat setpoint and heat source.
+  home_assistant_actions: [switch.turn_on, switch.turn_off, light.turn_on, light.turn_off,
+                           water_heater.set_temperature, water_heater.set_operation_mode]
+
+tiles:
+  - id: pool
+    name: tile_name
+    icon: pool
+    sizes: { full: true }
+    # About fifty labels, blocks and icons for two body panels, four feature keys and a status strip, plus the model.
+    memory: 5000
+    example: tile_example
+    # One IntelliCenter device has all of these; Fill from a device finds the ones whose id ends in a matching word.
+    from_device: true
+    options:
+      - { id: pool_body, kind: entity, domains: [water_heater], matches: [pool], label: opt_pool_body,
+          hint: opt_pool_body_hint,
+          attributes: [current_temperature, temperature, min_temp, max_temp, operation_mode, operation_list,
+                       temperature_unit] }
+      - { id: pool_switch, kind: entity, domains: [switch], matches: [pool], label: opt_pool_switch,
+          hint: opt_pool_switch_hint }
+      - { id: spa_body, kind: entity, domains: [water_heater], matches: [spa], label: opt_spa_body,
+          hint: opt_spa_body_hint,
+          attributes: [current_temperature, temperature, min_temp, max_temp, operation_mode, operation_list,
+                       temperature_unit] }
+      - { id: spa_switch, kind: entity, domains: [switch], matches: [spa], label: opt_spa_switch }
+      - { id: feature_1, kind: entity, domains: [switch, light], group: group_features, label: opt_feature_1,
+          hint: opt_feature_hint }
+      - { id: feature_2, kind: entity, domains: [switch, light], group: group_features, label: opt_feature_2 }
+      - { id: feature_3, kind: entity, domains: [switch, light], group: group_features, label: opt_feature_3 }
+      - { id: feature_4, kind: entity, domains: [switch, light], group: group_features, label: opt_feature_4 }
+      - { id: air, kind: entity, domains: [sensor], device_class: [temperature], matches: [air_sensor, air],
+          attributes: [unit_of_measurement], group: group_status, label: opt_air }
+      - { id: freeze, kind: entity, domains: [binary_sensor], matches: [freeze], group: group_status,
+          label: opt_freeze, hint: opt_freeze_hint }
+      - { id: heater_1, kind: entity, domains: [binary_sensor], matches: [gas_heater, solar_heater, heater],
+          group: group_status, label: opt_heater_1, hint: opt_heater_hint }
+      - { id: heater_2, kind: entity, domains: [binary_sensor], matches: [gas_heater, solar_heater, heater],
+          group: group_status, label: opt_heater_2 }

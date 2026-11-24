@@ -1,0 +1,52 @@
+# What tools/preview.py shows (docs/PREVIEW.md). The states copy the shape of the Pentair IntelliCenter integration's
+# entities (ai/key-facts.md, "IntelliCenter entities"): bare ids, a water_heater per body, a switch per body. The
+# first example is the one the Plugins page picture leads with. Never put a secret here.
+tiles:
+  - tile: pool
+    name: Pool and spa
+    sizes: [full]
+    options: { pool_body: water_heater.pool, pool_switch: switch.pool, spa_body: water_heater.spa,
+               spa_switch: switch.spa, feature_1: light.lights, feature_2: switch.cleaner,
+               feature_3: switch.blower, feature_4: light.spa_light,
+               air: sensor.air_sensor, freeze: binary_sensor.freeze, heater_1: binary_sensor.gas_heater,
+               heater_2: binary_sensor.solar_heater }
+    # After the bench's own tap, on the CYD's glass (--board cyd): the spa's On key, the Cleaner key, the pool's name
+    # (its heat source). On other screens these points fall elsewhere.
+    then: [[0.866, 0.53], [0.385, 0.796], [0.125, 0.354]]
+  - tile: pool
+    name: Pool only
+    sizes: [full]
+    options: { pool_body: water_heater.pool, pool_switch: switch.pool, feature_1: light.lights,
+               air: sensor.air_sensor }
+  - tile: pool
+    name: Offline
+    sizes: [full]
+    options: { pool_body: water_heater.pool_offline, pool_switch: switch.pool_offline }
+  - tile: pool
+    name: Not set up
+    sizes: [full]
+
+states:
+  # The spa runs and heats on gas; the pool is off and shows its last temperature.
+  water_heater.pool:
+    state: "off"
+    attributes: { friendly_name: Backyard Pool, current_temperature: 69, temperature: 90, min_temp: 4, max_temp: 104,
+                  operation_mode: Solar Pref, operation_list: ["off", Gas Heater, Solar Heater, Solar Pref],
+                  temperature_unit: "°F" }
+  switch.pool: { state: "off", attributes: { friendly_name: Backyard Pool } }
+  water_heater.spa:
+    state: "heat"
+    attributes: { friendly_name: Backyard Spa, current_temperature: 96, temperature: 101, min_temp: 4, max_temp: 104,
+                  operation_mode: Gas Heater, operation_list: ["off", Gas Heater, Solar Heater, Solar Pref],
+                  temperature_unit: "°F" }
+  switch.spa: { state: "on", attributes: { friendly_name: Backyard Spa } }
+  light.lights: { state: "on", attributes: { friendly_name: Backyard Lights } }
+  switch.blower: { state: "off", attributes: { friendly_name: Backyard Blower } }
+  light.spa_light: { state: "on", attributes: { friendly_name: Backyard Spa Light } }
+  switch.cleaner: { state: "off", attributes: { friendly_name: Backyard Cleaner } }
+  sensor.air_sensor: { state: "72", attributes: { friendly_name: Backyard Air Sensor, unit_of_measurement: "°F" } }
+  binary_sensor.freeze: { state: "off", attributes: { friendly_name: Backyard Freeze } }
+  binary_sensor.gas_heater: { state: "on", attributes: { friendly_name: Backyard Gas Heater } }
+  binary_sensor.solar_heater: { state: "off", attributes: { friendly_name: Backyard Solar Heater } }
+  water_heater.pool_offline: { state: unavailable, attributes: { friendly_name: Backyard Pool } }
+  switch.pool_offline: { state: unavailable, attributes: { friendly_name: Backyard Pool } }

@@ -1,0 +1,162 @@
+# Enhancement 001 — Foundation
+
+**Type:** Foundation (initial build)
+**Status:** In progress
+**Started:** 2026-11-18
+**Completed:** —
+
+---
+
+## What & Why
+
+Build the spec's MVP (`ai/spec.md` §4): one whole-page tile with a Pool and a Spa panel (temperature, on/off, setpoint
+−/+, heat source, heating), 4 feature keys, air temperature and a warning strip, driven by the IntelliCenter entities
+the person picks. It replaces the template's Days-until tile.
+
+---
+
+## Scope
+
+**In scope:**
+- Manifest: tile `pool`, `sizes: { full: true }`, `api: "0.26"`, the 12 entity options of blueprint §5.1 with
+  `from_device`, the 6 actions of blueprint §6
+- `pool_model` (parsing, availability, pending, setpoint coalescing) and `pool_page` (layouts, paint, hit test)
+- Layouts for large landscape, large square/portrait and compact (CYD); no-spa layout
+- Words in `translations/en.json`; drop `nl.json`
+- `preview.yaml` shaped like the real integration; bench clean on every default screen; `store.png`
+- README with a numbered `## Set up`; CHANGELOG 0.1.0
+
+**Out of scope (deferred):**
+- Pump detail and chemistry (v1.1), light colours and shows (v1.2), everything in spec §9
+
+---
+
+## Approach
+
+Follow blueprint.md. Copy patterns from `plugins/air_quality/` (a tile of several entity options that lays itself
+out by its room, with `from_device`) and the template's paint-don't-rebuild style.
+
+**Does this touch a critical path?** Yes. Pending/confirmed state, the right action to the right entity, setpoint
+clamping, unavailable/`too_large` drawing (blueprint §9). Each is checked on the bench with `preview.yaml` cases and
+then on the real screen.
+
+---
+
+## Task Checklist
+
+> Generated from blueprint.md. Each phase leaves the plugin passing `check.py`.
+
+### Phase 1 — Manifest and skeleton
+- [x] Rename the tile to `pool`; `api: "0.26"`; `sizes: { full: true }`; icon `pool`; topics `[home]`; honest `memory`
+- [x] Add the 12 entity options (blueprint §5.1) with `matches` / `device_class`, and `from_device: true`
+- [x] `permissions.home_assistant_actions`: the 6 actions of blueprint §6
+- [x] `translations/en.json`: app keys for the tile and every option label/hint; delete `nl.json`
+- [x] Split the component: `pentair_pool.*` (plugin), `pool_model.*`, `pool_page.*`; tile draws "Choose your pool" until entities arrive
+- [x] `check.py` ok
+
+### Phase 2 — Read-only page
+- [x] `PoolModel::read()` from `entities` (bodies, switches, air, freeze, heaters, features), with `Avail` and name-prefix trimming
+- [x] Large landscape layout: status strip, two body panels, feature row; paint with `ui::set_*` only
+- [x] Square/portrait and compact (CYD) layouts; the no-spa layout
+- [x] Unavailable, missing and `wait: too_large` states
+- [x] `preview.yaml`: pool+spa (spa heating), pool only, all unavailable; bench `--strict` clean; look at CYD and 10" in light and dark
+
+### Phase 3 — Controls
+- [x] Hit test from `tessera::tap_point()` against the laid-out key rectangles
+- [x] Body on/off and feature keys → `turn_on`/`turn_off`; pending state; settle on `on_state`; 10 s → "Didn't respond"
+- [x] Setpoint −/+ with clamping, coalesced 1.5 s into one `water_heater.set_temperature`
+- [x] Heat source cycling through `operation_list` → `water_heater.set_operation_mode`
+- [x] Bench `--strict` clean
+
+### Phase 4 — Release 0.1.0
+- [ ] On the real screen against the real IntelliCenter: every workflow in spec §5, plus HA integration stopped
+- [x] README (`## Set up` with Fill from a device), CHANGELOG `## 0.1.0`, `store.png` via `store_image.py`
+- [ ] Push to GitHub; add the repo URL in the Tessera app; note any board not tried
+
+---
+
+## Execution Log
+
+> **This is where per-session narrative detail lives** — not `ai/context.md`. At each
+> checkpoint and at session end, append a dated entry here: what was completed, exactly where
+> we stopped, what to pick up next. `context.md` carries one capped line pointing back here.
+
+### 2026-11-18
+- Completed: scaffolded plugin (`new_plugin.py pentair_pool`) and ai-framework; spec 1.0; blueprint 1.0; this plan
+- Stopped at: Phase 1 not started
+
+### 2026-11-18 (Phase 1)
+- Completed: manifest (tile `pool`, `sizes: { full: true }`, `api: "0.26"`, 12 grouped entity options, 6 actions);
+  `en.json` (dropped `nl.json`); component split into `pentair_pool.*`, `pool_model.*` (full parse of every entity,
+  availability, heating), `pool_page.*` (skeleton: "Choose your pool" / too large / "Pool 69° · Spa 96°");
+  `preview.yaml` with 4 cases shaped like the real integration. `check.py` ok
+- Bench: `--board cyd --strict` → 24 pictures, 0 findings. It shows "Pool 69° / Spa 96°", "Pool Unavailable" and
+  "Choose your pool" as expected. The bench venv had to be rebuilt (stale path from before the move to `core-code/`)
+- Stopped at: Phase 1 done. Next: Phase 2, the large landscape layout
+
+### 2026-11-21 (Phase 2)
+- Completed: `pool_page` lays out a status strip (air, warning), Pool/Spa as **panels** (name + On/Off key, temperature
+  in DIGITS/VALUE centred, [-] Set [+] and heat-source key) or as **rows** (icon, name, temp, -/set/+, On/Off), and up
+  to 4 feature keys. The arrangement is picked by measuring: panels side by side, panels stacked, or rows. Name prefix
+  trimming ("Backyard Cleaner" → "Cleaner"); hidden parts for unchosen bodies; unavailable/offline states; preview
+  now has 4 features and prefixed names
+- Bench: all 4 default screens, light and dark, 0 findings. 10": panels side by side; 4.3" portrait: panels stacked;
+  4" square and CYD: rows
+- Fixes along the way: LVGL 9 wants one flag per `lv_obj_clear_flag` in C++; DIGITS has no "–" (use "--"); amber
+  (`Tone::BUSY`) text and icons are too faint on the light card, so heating shows as the **flame icon** in ink; dead
+  keys use MUTED (OFF is too faint on TRACK)
+- Stopped at: Phase 2 done. Next: Phase 3, controls
+
+### 2026-11-21 (Phase 3)
+- Completed: `on_tap` hit-tests the laid-out keys with `tap_point()`. Body On/Off and feature keys send explicit
+  `switch|light.turn_on/off`; −/+ clamp to `min_temp..max_temp`, and the first tap sends at once while later taps
+  within 2 s go out as one `water_heater.set_temperature` from `on_tick`; the heat-source key (or, where there is
+  none, a tap on the body's icon/name) steps through `operation_list` with `water_heater.set_operation_mode`. Every
+  command is **pending** (ACCENT_TINT key, accent-ink setpoint, "Heat: …" line) until `on_state` confirms it; after
+  10 s the strip shows "Didn't respond" for 4 s (`ESP_LOGW`). A second tap while pending takes the first back
+- Bench: all 4 screens 0 warnings. `preview.yaml`'s first example taps the spa's On key, Cleaner and the pool name
+  on the CYD: `switch.turn_off switch.spa`, `switch.turn_on switch.cleaner`, `set_operation_mode … off`, and the
+  centre tap `set_temperature water_heater.spa`, all as intended
+- Not verifiable on the bench: the 10 s timeout and settling on a real `on_state` (the bench sends no new state).
+  Real screen, Phase 4
+- Stopped at: Phase 3 done. Next: Phase 4, the real screen and release 0.1.0
+- Review on the real screen: the name tap that steps the heat source is hidden and easy to hit by accident (the
+  bench's centre tap on the 4.3" portrait landed on it). If it surprises, give portrait/square a source key row or a
+  long-press instead
+- Known limits for Phase 3: the heat-source key only fits in the 10" panels. On portrait, square and CYD the source
+  needs another way in (a tap on the body's name or icon to step through it). On the 4" square, rows have no room for
+  the body's name (the icon says it), and "Heating" is cut. Feature words are cut on the 4.3" portrait ("Clea…")
+- Notes: Fill from a device can't match bare IntelliCenter ids (key-facts). README/CHANGELOG still the template's, Phase 4
+- Notes: the release has plugin API 0.28 even though the plugins repo's AGENTS.md says 0.24 (see key-facts). 0.26
+  raised tile options to 24 and brought Fill from a device. The 2.6 KB data budget is the real cap
+
+---
+
+## Decisions Made
+
+| Decision | What | Why |
+|---|---|---|
+| Control | Single tap + 10 s pending | Spec decision |
+| Feature keys | 4 | Spec decision |
+| Target | Released Tessera, API 0.26, whole page only | Release has 0.28 |
+
+> Architectural decisions also go into `ai/blueprint.md` (Key Technical Decisions + Changelog)
+> — that's the durable home. Not `ai/context.md`.
+
+---
+
+## Notes
+
+- Verify on the real system that `water_heater.*`'s `current_temperature` equals the `*_last_temp` sensor while the
+  body is off (blueprint §13 relies on it)
+- Check the real data size of `on_state` against the 2.6 KB budget before v1.1
+
+### 2026-11-24 (Phase 4, part 1)
+- Completed: README rewritten (before you start, numbered `## Set up` saying Fill from a device may offer nothing,
+  using it, the pending/10 s behaviour, screens tried); CHANGELOG `## 0.1.0`; `store.png` (1280 x 720). `check.py` ok
+- `store_image.py` shows only tile grids on the 10" (`span` NxM), so a `full` tile got the icon layout, which hid the
+  CYD. Made the picture with the tool's own layout and the bench's first-example pages for all three screens
+  (scratch script, `--from .preview` of the Phase 3 strict bench; C++ unchanged since)
+- The plugins repo now says plugin API 0.29; the manifest stays at `api: "0.26"`
+- Stopped at: waiting on the real screen. Next: real-screen test (spec §5, HA integration stopped, 10 s timeout,
+  name tap), then push and add the repo URL in the app

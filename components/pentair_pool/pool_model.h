@@ -1,0 +1,65 @@
+#pragma once
+// What the page knows of the pool, read from the entities the person chose. No LVGL here: parsing, availability and
+// (from Phase 3) pending commands, so the logic that keeps the page honest stays small and readable.
+#include <cstdint>
+#include "esphome/components/smart_display/plugin_api.h"
+
+namespace esphome::pentair_pool {
+
+// MISSING: nobody chose the entity (its part is hidden). UNAVAILABLE: chosen, but Home Assistant has no value. OK: a value.
+enum class Avail : uint8_t { MISSING, UNAVAILABLE, OK };
+
+// The entity ids the page acts on, copied from the tile's options in create().
+struct Entities {
+  char pool_body[48], pool_switch[48], spa_body[48], spa_switch[48];
+  char feature[4][48];
+  char air[48], freeze[48], heater[2][48];
+};
+
+// A body of water: the pool or the spa. A water_heater for the temperatures and the heat source, a switch for on/off.
+struct Body {
+  Avail avail = Avail::MISSING;   // of the water_heater
+  Avail power = Avail::MISSING;   // of the switch
+  bool on = false;
+  float temp = 0, set = 0, min = 0, max = 0;
+  char unit[8] = "";
+  char mode[24] = "";             // operation_mode: the heat source
+  char modes[6][24] = {};         // operation_list
+  uint8_t mode_count = 0;
+  bool heating = false;           // derived: on, and a chosen heater runs
+};
+
+struct Feature {
+  Avail avail = Avail::MISSING;
+  bool on = false;
+  bool light = false;             // a light entity (light.turn_on) or a switch (switch.turn_on)
+  char name[40] = "";
+};
+
+struct Reading {
+  Avail avail = Avail::MISSING;
+  bool on = false;                // for a binary_sensor
+  float value = 0;                // for a sensor
+  char unit[8] = "";
+};
+
+class PoolModel {
+ public:
+  // The tile's options: which entities were chosen. Every part of an option left empty stays MISSING.
+  void choose(const JsonObjectConst &options);
+  // The app's data for the tile: {"entities": {"pool_body": {...}, ...}}, or {"wait": "too_large"}.
+  void read(JsonObjectConst data);
+
+  bool chosen_any() const;        // at least one entity chosen
+  bool too_large = false;         // the chosen entities' data does not fit the tile's budget
+
+  Entities ids{};
+  Body pool, spa;
+  Feature feature[4];
+  Reading air, freeze, heater[2];
+
+ private:
+  void trim_names(JsonObjectConst entities);
+};
+
+}  // namespace esphome::pentair_pool
