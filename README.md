@@ -41,11 +41,15 @@ The names come from your IntelliCenter's own names for its bodies and circuits, 
 
 ## Using it
 
+- **The dial.** On screens with room for it (the 7- and 10-inch screens, and a page with only the pool), the water
+  temperature sits inside a ring. The ring is filled up to the set temperature, a small dot marks the water's temperature
+  and a round knob the set temperature. Tap the ring where you want the set temperature to be. The ring starts at 40 %
+  of the heater's highest setting (42° on a 104 °F heater); − goes lower.
 - **Pool and Spa** each show the water temperature, the set temperature and an **On/Off** key. A flame instead of the
   body's icon means it is heating. When a body is off, its temperature is the last reading and shows grey.
 - **− and +** change the set temperature by one degree, within the heater's limits. Several quick taps go to Home
   Assistant as one change.
-- **Heat source.** On the 10-inch screen each body has a key that steps through the integration's heat modes (for
+- **Heat source.** On the 7- and 10-inch screens each body has a key that steps through the integration's heat modes (for
   example off, Gas Heater, Solar Heater, Solar Pref). On smaller screens there is no room for that key: tap the body's
   icon or name instead, and the line under it says what was asked for ("Heat: Gas Heater").
 - **Feature keys** turn their light or switch on and off. Their names are the entities' names, without the words they
@@ -62,5 +66,5 @@ nothing comes back within 10 seconds, the key returns to the real state and the 
   nothing.
 - The page has one size: the whole page. On the 10-inch screen the pool and spa stand side by side. On the 4.3-inch
   portrait screen they are stacked. On the 4-inch square screen and the CYD each body is a row.
-- Tried on: the bench pictures of the CYD, the Guition 4-inch square, the Waveshare 4.3-inch portrait and the 10-inch
+- Tried on: the bench pictures of the CYD, the Guition 4-inch square, the Waveshare 4.3-inch portrait, the Waveshare 7-inch and the 10-inch
   JC8012P4A1.

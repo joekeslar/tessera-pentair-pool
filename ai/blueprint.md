@@ -308,6 +308,7 @@ The plugin has no palette or fonts of its own. It uses Tessera's.
 | Version | Date | Summary |
 |---|---|---|
 | 1.0 | 2026-11-18 | Initial blueprint: one whole-page tile at API 0.26, 12 entity options with Fill from a device, pending-state control loop |
+| 1.4 | 2026-11-27 | Panels with room get a dial: `lv_arc` (as `air_quality`), 270° from 40 % of `max_temp` to `max_temp`, dot at the water, knob at the setpoint; a tap on the ring (≥ 30 mm) sets the temperature. Rows keep no dial |
 | 1.3 | 2026-11-21 | Controls: pending loop, first setpoint tap sent at once then 2 s coalescing, name tap for the heat source |
 | 1.2 | 2026-11-21 | Layout by measuring (panels side by side / stacked / rows); on keys ACCENT; heating = flame icon |
 | 1.1 | 2026-11-18 | Fill from a device only works for ids that end in `_<word>`; not on bare IntelliCenter ids. Options grouped |

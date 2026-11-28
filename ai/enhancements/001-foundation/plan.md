@@ -160,3 +160,25 @@ then on the real screen.
 - The plugins repo now says plugin API 0.29; the manifest stays at `api: "0.26"`
 - Stopped at: waiting on the real screen. Next: real-screen test (spec §5, HA integration stopped, 10 s timeout,
   name tap), then push and add the repo URL in the app
+
+### 2026-11-24 (Phase 4, part 2)
+- Installed as a test folder (`/Volumes/config/tessera-plugins/pentair_pool/`) on the test screen, a `waveshare7b`
+  (1024x600, fw 0.63.0, not one of the bench's boards), beside alarm_clock 0.2.0. Built and booted 14:41 UTC
+- Touch dropout on that screen, on page 1 at the first touch, before the pool page was ever opened: the display ran,
+  touch was dead. Same as alarm-clock's 2026-11-18 note (firmware touch driver). Soft restart via
+  the screen's restart switch, booted 14:51 UTC. Not attributed to this plugin
+- `esphome logs` against `/Volumes/config/esphome` half-deleted the shared `.esphome/packages/c8293b5f` cache
+  (see context Key Facts); repair left to the user
+- Stopped at: real-screen test not started
+
+### 2026-11-27 (Phase 4, dial)
+- Asked for a temperature dial with an outer control (mockup in chat, tap chosen over drag: a tile only gets taps;
+  a drag needs a card). Panels whose room fits the temperature inside a ring get an `lv_arc` (track TRACK, fill to the
+  setpoint ACCENT / MUTED off / ACCENT_TINT pending), an INK dot at the water, a KNOB at the setpoint. A tap within a
+  finger of the stroke sets the setpoint at that angle (`tap_ring` → `want_set`, shared with −/+); only when the ring
+  is ≥ 30 mm. Range 40 % of `max_temp`..`max_temp` (IntelliCenter's `min_temp` is 4 °F)
+- Bench `--strict` on cyd, guition, waveshare43-portrait, jc8012p4a1 and **waveshare7b**: 0 warnings. Dial on the 7"
+  and 10" (side by side) and on the portrait's Pool-only page; stacked and row forms keep no dial. A scratch copy with
+  one tap at the top of the pool ring sent `set_temperature water_heater.pool` 73° (mid-span), shown pending
+- Fixed on the way: the label box inside the ring overlapped the dot (now 80 % of the inside); the dot is INK always
+- Stopped at: copied to the HA test folder; next, Build again and the real-screen test

@@ -1,5 +1,5 @@
 # Pentair pool — Current Context
-**Last updated:** 2026-11-24 — 001 Phase 4 part 1: README, CHANGELOG 0.1.0 and store.png done; real screen and push left.
+**Last updated:** 2026-11-27 — Dial with tap-to-set ring on panels; bench clean on 5 screens incl. waveshare7b; real-screen test next.
 
 > **How to maintain this file — it is a SNAPSHOT, not a log.**
 > Claude reads this at the start of every session, so every line has a recurring cost.
@@ -36,9 +36,9 @@
 
 > Rolling, max ~3. One line each: date — what happened → link to its plan.md. Drop the oldest.
 
+- 2026-11-27 — 001 Phase 4: temperature dial, tap the ring to set → [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
 - 2026-11-24 — 001 Phase 4: README, CHANGELOG, store.png → [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
 - 2026-11-21 — 001 Phase 3: controls with pending state; bench clean → [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
-- 2026-11-21 — 001 Phase 2: layouts for every screen; bench clean → [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
 
 ---
 
@@ -69,6 +69,7 @@
 - The plugins repo (rules, docs, tools) is `../core-code/tessera-plugins`, not `../tessera-plugins` as `AGENTS.md` says
 - Check: `python3 ../core-code/tessera-plugins/tools/check.py .` — Homebrew's Python lacks PyYAML; use `../core-code/tessera-plugins/tools/.cache/preview-venv/bin/python`
 - Bench: `python3 ../core-code/tessera-plugins/tools/preview.py . --strict` (`--board cyd` for a quick round; run in background). If it says `esphome` is missing although setup says Ready, the venv has a stale path: delete `tools/.cache/preview-venv` and run `--setup` again
+- On the screen: a test folder, HA config mounted at `/Volumes/config` → `tessera-plugins/pentair_pool/`. Copy with `cp` (rsync fails on the Samba share), then **Build again** in the app. **Never run `esphome` against `/Volumes/config/esphome`**: it refreshes the shared `.esphome/packages` cache over Samba and half-deletes it (2026-11-24)
 - The release changelog is `CHANGELOG.md`; the framework's lowercase `changelog.md` is not used (same file on macOS)
 
 **Before you touch an area, read its section of [`key-facts.md`](key-facts.md):**

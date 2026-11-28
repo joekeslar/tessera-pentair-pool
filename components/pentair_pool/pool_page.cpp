@@ -91,6 +91,33 @@ static void paint_key(Key &k, KeyLook look) {
   if (k.text) ui::set_color(k.text, ink);
 }
 
+// The dial: 270° from the lower left (135°, LVGL's angles run clockwise from 3 o'clock) round to the lower right.
+static const int DIAL_FROM = 135, DIAL_SPAN = 270;
+
+// What the ring spans. IntelliCenter reports a minimum far below any water anyone heats (4 °F), which would crowd every
+// setpoint into the ring's last third: the ring starts at 40 % of the maximum (42 °F of 104 °F, 16 °C of 40 °C), and
+// − takes the setpoint lower than that.
+static bool dial_range(const Body &b, float &lo, float &hi) {
+  if (!std::isfinite(b.max)) return false;
+  hi = b.max;
+  lo = std::roundf(hi * 0.4f);
+  if (std::isfinite(b.min)) lo = std::max(lo, b.min);
+  return hi - lo >= 1;
+}
+
+static int dial_angle(float v, float lo, float hi) {
+  const float part = std::clamp((v - lo) / (hi - lo), 0.0f, 1.0f);
+  return DIAL_FROM + static_cast<int>(std::lround(part * DIAL_SPAN));
+}
+
+// A round mark on the ring (the dot, the knob), centred on its angle.
+static void place_mark(lv_obj_t *o, const BodyView &v, int angle, int size) {
+  const float a = angle * 3.14159265f / 180;
+  const int x = v.cx + static_cast<int>(std::lround(v.radius * std::cos(a)));
+  const int y = v.cy + static_cast<int>(std::lround(v.radius * std::sin(a)));
+  place(o, x - size / 2, y - size / 2, size, size);
+}
+
 static bool inside(int x, int y, int kx, int ky, int kw, int kh) {
   return kw > 0 && x >= kx && x < kx + kw && y >= ky && y < ky + kh;
 }
@@ -141,6 +168,24 @@ void PoolPage::create(const tessera::TileContext &c) {
 
 void PoolPage::make_body(BodyView &v, uint32_t icon) {
   v.glyph = icon;
+  // The dial first, so the temperature draws over it. Its parts take no taps: on_tap finds the ring by where it is.
+#if LV_USE_ARC
+  v.ring = lv_arc_create(root_);
+  lv_obj_remove_style_all(v.ring);
+  lv_obj_clear_flag(v.ring, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_style_arc_opa(v.ring, LV_OPA_COVER, LV_PART_MAIN);
+  lv_obj_set_style_arc_opa(v.ring, LV_OPA_COVER, LV_PART_INDICATOR);
+  lv_obj_set_style_arc_rounded(v.ring, true, LV_PART_MAIN);
+  lv_obj_set_style_arc_rounded(v.ring, true, LV_PART_INDICATOR);
+  lv_arc_set_bg_angles(v.ring, DIAL_FROM, (DIAL_FROM + DIAL_SPAN) % 360);
+  v.dot = ui::block(root_, theme::INK);
+  v.knob = ui::block(root_, theme::KNOB);
+  for (lv_obj_t *o : {v.dot, v.knob}) {
+    lv_obj_clear_flag(o, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_radius(o, LV_RADIUS_CIRCLE, 0);
+  }
+  for (lv_obj_t *o : {v.ring, v.dot, v.knob}) show(o, false);
+#endif
   v.icon = ui::label(root_, Font::ICON_SMALL, theme::INK);
   ui::set_text(v.icon, ui::icon(icon));
   v.name = ui::label(root_, Font::TITLE, theme::INK);
@@ -159,7 +204,10 @@ void PoolPage::make_body(BodyView &v, uint32_t icon) {
 
 // A body nobody chose: none of its parts is placed, so none may show.
 static void hide_body(BodyView &v) {
-  for (lv_obj_t *o : {v.icon, v.name, v.temp, v.sub, v.set, v.power.bg, v.minus.bg, v.plus.bg, v.source.bg}) show(o, false);
+  for (lv_obj_t *o : {v.icon, v.name, v.temp, v.sub, v.set, v.power.bg, v.minus.bg, v.plus.bg, v.source.bg, v.ring,
+                      v.dot, v.knob})
+    show(o, false);
+  v.dial = v.ring_taps = false;
 }
 
 void PoolPage::layout(int w, int h) {
@@ -237,15 +285,19 @@ void PoolPage::place_tall(BodyView &v, int x, int y, int w, int h) {
   v.nx = x, v.ny = y, v.nw = w - pw - gap_, v.nh = key_h_;
   place_key(v.power, x + w - pw, y, pw, key_h_, key_font_);
 
-  const Font big = lh(Font::DIGITS) + lh(Font::BODY) <= h - 2 * key_h_ - 2 * gap_ ? Font::DIGITS : Font::VALUE;
-  ui::set_font(v.temp, big);
-  // The temperature and its line in the middle of the room between the top row and the keys.
+  // The temperature and its line in the middle of the room between the top row and the keys: inside the dial where
+  // there is room for one.
   const int room = h - 2 * key_h_ - 2 * gap_;
-  const int ty = y + key_h_ + gap_ + std::max(0, (room - lh(big) - lh(Font::BODY)) / 2);
-  place(v.temp, x, ty, w, lh(big));
-  place(v.sub, x, ty + lh(big), w, lh(Font::BODY));
-  // Without room for the line, the flame icon and the On key still say how the body is.
-  show(v.sub, room >= lh(big) + lh(Font::BODY));
+  place_dial(v, x, y + key_h_ + gap_, w, room);
+  if (!v.dial) {
+    const Font big = lh(Font::DIGITS) + lh(Font::BODY) <= room ? Font::DIGITS : Font::VALUE;
+    ui::set_font(v.temp, big);
+    const int ty = y + key_h_ + gap_ + std::max(0, (room - lh(big) - lh(Font::BODY)) / 2);
+    place(v.temp, x, ty, w, lh(big));
+    place(v.sub, x, ty + lh(big), w, lh(Font::BODY));
+    // Without room for the line, the flame icon and the On key still say how the body is.
+    show(v.sub, room >= lh(big) + lh(Font::BODY));
+  }
 
   // Bottom row: [-] Set 90° [+]  [heat source]
   const int by = y + h - key_h_;
@@ -260,10 +312,50 @@ void PoolPage::place_tall(BodyView &v, int x, int y, int w, int h) {
   else show(v.source.bg, false);
 }
 
+// The dial in the room (x, y, w, h) of a panel, as large as the room allows, with the temperature and its line inside.
+// No dial where the temperature would not fit inside the ring: the panel then shows the temperature alone.
+void PoolPage::place_dial(BodyView &v, int x, int y, int w, int h) {
+  v.dial = v.ring_taps = false;
+  const int d = std::min(w, h);
+  const int stroke = std::clamp(d * 8 / 100, std::max(4, ui::px(6)), ui::px(22));
+  const int knob = stroke + ui::px(large_ ? 10 : 6);
+  const int inner = d - 2 * std::max(stroke, knob);
+  auto fits = [&](Font f) {
+    return ui::text_width("100°", f) <= inner * 78 / 100 && lh(f) + lh(Font::BODY) <= inner * 70 / 100;
+  };
+  const Font big = fits(Font::DIGITS) ? Font::DIGITS : Font::VALUE;
+  if (!v.ring || !fits(big)) {
+    for (lv_obj_t *o : {v.ring, v.dot, v.knob}) show(o, false);
+    return;
+  }
+  v.dial = true;
+  v.ring_taps = d >= ui::mm(30);   // smaller, a finger can't tell one degree from five: − and + set it
+  v.cx = x + w / 2, v.cy = y + h / 2;
+  v.stroke = stroke;
+  v.radius = d / 2 - std::max(stroke, knob) / 2;
+  const int size = 2 * v.radius + stroke;   // LVGL draws the stroke inside the object's edge
+  place(v.ring, v.cx - size / 2, v.cy - size / 2, size, size);
+  lv_obj_set_style_arc_width(v.ring, stroke, LV_PART_MAIN);
+  lv_obj_set_style_arc_width(v.ring, stroke, LV_PART_INDICATOR);
+  v.knob_d = knob;
+  v.dot_d = std::max(ui::px(4), stroke / 2);
+
+  ui::set_font(v.temp, big);
+  align(v.temp, LV_TEXT_ALIGN_CENTER);
+  align(v.sub, LV_TEXT_ALIGN_CENTER);
+  // The words as wide as fits() allowed, so the corners of their boxes stay clear of the ring and its marks.
+  const int tw = inner * 80 / 100, ty = v.cy - (lh(big) + lh(Font::BODY)) / 2;
+  place(v.temp, v.cx - tw / 2, ty, tw, lh(big));
+  place(v.sub, v.cx - tw / 2, ty + lh(big), tw, lh(Font::BODY));
+  show(v.sub, true);
+}
+
 // One row: icon and name with the state under it, the temperature, then [-] Set [+] and the on/off key at the right.
 // The heat source has no room here: a tap on the icon or name steps through it, and the line under the name says it.
 void PoolPage::place_row(BodyView &v, int x, int y, int w, int h) {
   v.tall = false;
+  v.dial = v.ring_taps = false;
+  for (lv_obj_t *o : {v.ring, v.dot, v.knob}) show(o, false);
   show(v.source.bg, false);
   const int kh = std::min(key_h_, h), ky = y + (h - kh) / 2;
   const int pw = std::max({ui::mm(large_ ? 12 : 8), ui::text_width(plugin_->text("off"), key_font_) + ui::px(12),
@@ -436,6 +528,38 @@ void PoolPage::paint_body(BodyView &v, const Body &b, const char *name_key) {
     ui::set_text(v.source.text, off ? std::string(plugin_->text("heat_off")) : std::string(mode));
     paint_key(v.source, !ok ? KeyLook::DEAD : v.p_source.active ? KeyLook::PENDING : KeyLook::OFF);
   }
+  paint_dial(v, b);
+}
+
+// The dial: the track, filled from the ring's start to the setpoint (the accent while the body runs, muted while it is
+// off, pale blue while a new setpoint is on its way), a dot at the water's temperature and the knob at the setpoint.
+void PoolPage::paint_dial(BodyView &v, const Body &b) {
+  float lo = 0, hi = 0;
+  const bool ok = b.avail == Avail::OK && dial_range(b, lo, hi);
+  show(v.ring, v.dial && b.avail != Avail::MISSING);
+  if (!v.dial || !v.ring) return;
+  lv_obj_set_style_arc_color(v.ring, ui::color(theme::TRACK), LV_PART_MAIN);
+  const float set = v.p_set.active ? v.p_set.set : b.set;
+  const bool has_set = ok && std::isfinite(set);
+  const theme::Role fill = v.p_set.active ? theme::ACCENT_TINT : b.on ? theme::ACCENT : theme::MUTED;
+  lv_obj_set_style_arc_color(v.ring, ui::color(fill), LV_PART_INDICATOR);
+  lv_obj_set_style_arc_opa(v.ring, has_set ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_INDICATOR);
+  const int at = has_set ? dial_angle(set, lo, hi) : DIAL_FROM;
+  lv_arc_set_angles(v.ring, DIAL_FROM, at > DIAL_FROM ? at % 360 : DIAL_FROM);
+
+  show(v.knob, has_set);
+  if (has_set) {
+    place_mark(v.knob, v, at, v.knob_d);
+    ui::set_fill(v.knob, Tone::NORMAL, theme::KNOB);
+    lv_obj_set_style_border_width(v.knob, std::max(1, ui::px(2)), 0);
+    lv_obj_set_style_border_color(v.knob, ui::color(fill), 0);
+  }
+  const bool has_temp = ok && std::isfinite(b.temp);
+  show(v.dot, has_temp);
+  if (has_temp) {
+    place_mark(v.dot, v, dial_angle(b.temp, lo, hi), v.dot_d);
+    ui::set_fill(v.dot, Tone::NORMAL, theme::INK);   // ink on the accent and on the muted fill alike
+  }
 }
 
 void PoolPage::paint_feature(int i) {
@@ -485,6 +609,7 @@ void PoolPage::on_tap() {
     if (hit(v.minus, at.x, at.y)) return tap_step(b, -1);
     if (hit(v.plus, at.x, at.y)) return tap_step(b, +1);
     if (hit(v.source, at.x, at.y)) return tap_source(b);
+    if (tap_ring(b, at.x, at.y)) return;
     const bool source_key = v.tall && v.source.w;
     if (!source_key && inside(at.x, at.y, v.nx, v.ny, v.nw, v.nh)) return tap_source(b);
   }
@@ -506,17 +631,40 @@ void PoolPage::tap_power(int b) {
 
 void PoolPage::tap_step(int b, int dir) {
   const Body &m = model_body(b);
-  BodyView &v = view(b);
+  const Pending &p = view(b).p_set;
   if (m.avail != Avail::OK || !std::isfinite(m.set)) return;
-  Pending &p = v.p_set;
-  float want = (p.active ? p.set : m.set) + dir;
+  want_set(b, (p.active ? p.set : m.set) + dir);
+}
+
+// A tap on the dial's ring: the setpoint where the finger is, in whole degrees. Only a tap on the stroke counts (as wide
+// as a finger), and only within the ring's 270°; in its gap at the bottom a tap goes to the nearer end.
+bool PoolPage::tap_ring(int b, int x, int y) {
+  BodyView &v = view(b);
+  const Body &m = model_body(b);
+  float lo = 0, hi = 0;
+  if (!v.dial || !v.ring_taps || m.avail != Avail::OK || !std::isfinite(m.set) || !dial_range(m, lo, hi)) return false;
+  const float dx = x - v.cx, dy = y - v.cy;
+  const float reach = std::max<float>(v.stroke, ui::mm(5));
+  if (std::fabs(std::hypot(dx, dy) - v.radius) > reach) return false;
+  float a = std::atan2(dy, dx) * 180 / 3.14159265f - DIAL_FROM;
+  while (a < 0) a += 360;
+  if (a > DIAL_SPAN) a = a > DIAL_SPAN + (360 - DIAL_SPAN) / 2 ? 0 : DIAL_SPAN;
+  want_set(b, std::roundf(lo + (hi - lo) * a / DIAL_SPAN));
+  return true;
+}
+
+// Ask Home Assistant for a setpoint, within the heater's limits. The first change goes at once; changes after it within
+// SETTLE_S wait for on_tick, which sends the last of them.
+void PoolPage::want_set(int b, float want) {
+  const Body &m = model_body(b);
+  Pending &p = view(b).p_set;
   if (std::isfinite(m.min)) want = std::max(want, m.min);
   if (std::isfinite(m.max)) want = std::min(want, m.max);
-  if (!p.active && std::fabs(want - m.set) < 0.5f) return;   // at a limit: nothing to ask for
+  const float shown = p.active ? p.set : m.set;
+  if (std::fabs(want - shown) < 0.5f) return;   // at a limit, or where it already is: nothing to ask for
   p.set = want;
   p.active = true;
   p.until = now() + WAIT_S;
-  // The first tap goes at once; taps after it within SETTLE_S wait for on_tick, which sends the last of them.
   if (now() >= p.sent + SETTLE_S || !p.sent) send_set(b);
   else p.dirty = true;
   paint();

@@ -31,6 +31,11 @@ struct BodyView {
   lv_obj_t *icon = nullptr, *name = nullptr, *temp = nullptr, *sub = nullptr, *set = nullptr;
   Key power, minus, plus, source;
   int nx = 0, ny = 0, nw = 0, nh = 0;   // the icon and name: steps the heat source where there is no source key
+  // The dial round the temperature (panels with room for it): a 270° track filled up to the setpoint, a dot at the
+  // water's temperature, a knob at the setpoint. A tap on the ring sets the temperature there, where it is large enough.
+  lv_obj_t *ring = nullptr, *dot = nullptr, *knob = nullptr;
+  bool dial = false, ring_taps = false;
+  int cx = 0, cy = 0, radius = 0, stroke = 0, knob_d = 0, dot_d = 0;   // radius: to the middle of the stroke
   Pending p_power, p_set, p_source;
 };
 
@@ -57,6 +62,10 @@ class PoolPage : public tessera::Tile {
   uint32_t now() const;
   void tap_power(int body);
   void tap_step(int body, int dir);
+  bool tap_ring(int body, int x, int y);
+  void want_set(int body, float value);
+  void place_dial(BodyView &v, int x, int y, int w, int h);
+  void paint_dial(BodyView &v, const Body &b);
   void tap_source(int body);
   void tap_feature(int i);
   void send_set(int body);
