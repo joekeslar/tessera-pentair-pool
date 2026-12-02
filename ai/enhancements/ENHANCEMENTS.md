@@ -12,7 +12,7 @@ same board in your terminal.
 
 | # | Name | Status | Completed | Notes |
 |---|------|--------|-----------|-------|
-| 001 | Foundation | 🔄 In Progress | — | Phase 4: docs + store.png done; real screen, push next |
+| 001 | Foundation | 🔄 In Progress | — | Phase 4: tile + body card works on the real 7" at 3x3; whole-page log, timeout test, push next |
 
 ## 🔵 Not Started
 

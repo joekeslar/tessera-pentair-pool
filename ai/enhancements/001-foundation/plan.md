@@ -182,3 +182,15 @@ then on the real screen.
   one tap at the top of the pool ring sent `set_temperature water_heater.pool` 73° (mid-span), shown pending
 - Fixed on the way: the label box inside the ring overlapped the dot (now 80 % of the inside); the dot is INK always
 - Stopped at: copied to the HA test folder; next, Build again and the real-screen test
+
+### 2026-11-30 to 2026-12-02 (Phase 4, real screen)
+- Taps were lost on the real 7" (the test screen). Measured on fw 0.63.0: a whole-page tile with any dial took ~700 ms
+  to redraw on a press, read as a hold. Style sets now compare first (page paint ~60 → ~18 ms)
+- Redesign: the tile's dial only shows (none at whole page); a tap on a body's temperature opens `BodyCard` with a dial
+  to drag. Sizes 3x2 to 4x3 beside `full`. Top line is now Reading/Label 1-4. README: the IntelliCenter integration from
+  the Marketplace, not ScreenLogic
+- On the screen at 3x3 (fw 0.69.0): tile keys, both cards, the card's − key and the dial's drag all send to HA
+- Whole page on 0.69.0 stays unproven (key-facts, "Drawing cost on the 7-inch"). Decision: keep `full: true`
+- The user's conclusion: two causes, the 7B boot fault (touch dead) and the redraw delay (fixed)
+- Stopped at: `store.png` predates the redesign. Next: a logged whole-page test, 10 s timeout, name tap,
+  a new store.png, push. Maintainer write-ups stay on hold

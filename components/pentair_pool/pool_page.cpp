@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <utility>
 
 namespace esphome::pentair_pool {
 
@@ -39,11 +40,41 @@ static void place(lv_obj_t *o, int x, int y, int w, int h) {
 
 static void align(lv_obj_t *label, lv_text_align_t a) { lv_obj_set_style_text_align(label, a, 0); }
 
+// A style of the dial's own, set only when it changes. LVGL redraws an object (and lays out the page again, for a border
+// width) on every style set, even of the value it has: painted once a second and on every state, the two large rings
+// then kept the screen too busy to hear a finger let go in time, and taps were lost (2026-11-30).
+static void style_color(lv_obj_t *o, lv_style_prop_t prop, lv_color_t color, lv_style_selector_t part) {
+  lv_style_value_t now;
+  if (lv_obj_get_local_style_prop(o, prop, &now, part) == LV_STYLE_RES_FOUND && lv_color_eq(now.color, color)) return;
+  lv_style_value_t v;
+  v.color = color;
+  lv_obj_set_local_style_prop(o, prop, v, part);
+}
+static void style_num(lv_obj_t *o, lv_style_prop_t prop, int32_t num, lv_style_selector_t part) {
+  lv_style_value_t now;
+  if (lv_obj_get_local_style_prop(o, prop, &now, part) == LV_STYLE_RES_FOUND && now.num == num) return;
+  lv_style_value_t v;
+  v.num = num;
+  lv_obj_set_local_style_prop(o, prop, v, part);
+}
+
 static std::string degrees(float v) {
   if (!std::isfinite(v)) return "--";   // the digits font has "-", not a dash
   char t[16];
   snprintf(t, sizeof(t), "%.0f°", v);
   return t;
+}
+
+// A reading's value in its unit: a temperature in degrees (78°), a percentage against its number (75%), any other unit
+// after a space (3350 ppm). Whole numbers without decimals, others with one (pH 7.4).
+static std::string reading_value(float v, const char *unit) {
+  if (strstr(unit, "°")) return degrees(v);
+  char t[32];
+  if (std::fabs(v - std::round(v)) < 0.05f) snprintf(t, sizeof(t), "%.0f", v);
+  else snprintf(t, sizeof(t), "%.1f", v);
+  std::string out = t;
+  if (*unit && strcmp(unit, "%")) out += ' ';
+  return out + unit;
 }
 
 // A key: a grey block (TRACK, the grey keys inside a card) with an icon and/or a word.
@@ -131,25 +162,37 @@ static bool hit(const Key &k, int x, int y) {
 
 void PoolPage::create(const tessera::TileContext &c) {
   model_.choose(c.options);
+  tile_ = c.tile;
+  full_ = c.full;
+  build(c.parent, c.width, c.height);
+}
+
+// The body card: the entities of the tile that opened it (PentairPool::card_ids), one body.
+void PoolPage::open_as_card(lv_obj_t *parent, int width, int height) {
+  model_.ids = plugin_->card_ids;
+  build(parent, width, height);
+}
+
+void PoolPage::build(lv_obj_t *parent, int width, int height) {
   large_ = ui::large();
   gap_ = ui::px(large_ ? 12 : 6);
   key_font_ = large_ ? Font::BODY_LARGE : Font::BODY;
   key_h_ = std::max(ui::mm(large_ ? 9 : 7), lh(key_font_) + ui::px(large_ ? 16 : 8));
 
   // The message stands alone in the middle of the page; root_ holds the rest.
-  title_ = ui::label(c.parent, Font::HEADLINE, theme::INK);
-  line_ = ui::label(c.parent, Font::BODY, theme::MUTED);
+  title_ = ui::label(parent, Font::HEADLINE, theme::INK);
+  line_ = ui::label(parent, Font::BODY, theme::MUTED);
   align(title_, LV_TEXT_ALIGN_CENTER);
   align(line_, LV_TEXT_ALIGN_CENTER);
-  const int top = (c.height - lh(Font::HEADLINE) - lh(Font::BODY)) / 2;
-  place(title_, 0, top, c.width, lh(Font::HEADLINE));
-  place(line_, 0, top + lh(Font::HEADLINE), c.width, lh(Font::BODY));
+  const int top = (height - lh(Font::HEADLINE) - lh(Font::BODY)) / 2;
+  place(title_, 0, top, width, lh(Font::HEADLINE));
+  place(line_, 0, top + lh(Font::HEADLINE), width, lh(Font::BODY));
 
-  root_ = lv_obj_create(c.parent);
+  root_ = lv_obj_create(parent);
   lv_obj_remove_style_all(root_);
   lv_obj_clear_flag(root_, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_clear_flag(root_, LV_OBJ_FLAG_SCROLLABLE);
-  place(root_, 0, 0, c.width, c.height);
+  place(root_, 0, 0, width, height);
 
   air_icon_ = ui::label(root_, Font::ICON_SMALL, theme::MUTED);
   air_ = ui::label(root_, Font::BODY, theme::MUTED);
@@ -162,17 +205,23 @@ void PoolPage::create(const tessera::TileContext &c) {
   make_body(spa_, ICON_SPA);
   for (int i = 0; i < 4; ++i) feature_[i] = make_key(root_, true, true, key_font_);
 
-  layout(c.width, c.height);
+  layout(width, height);
   paint();
 }
 
 void PoolPage::make_body(BodyView &v, uint32_t icon) {
   v.glyph = icon;
-  // The dial first, so the temperature draws over it. Its parts take no taps: on_tap finds the ring by where it is.
+  // The dial first, so the temperature draws over it. On the tile it takes no taps (a tap on it opens the card, found
+  // by where it is); on the card the ring is LVGL's own arc under the finger: dragged, it says the value (ring_event).
 #if LV_USE_ARC
   v.ring = lv_arc_create(root_);
   lv_obj_remove_style_all(v.ring);
-  lv_obj_clear_flag(v.ring, LV_OBJ_FLAG_CLICKABLE);
+  if (card_body_ < 0) {
+    lv_obj_clear_flag(v.ring, LV_OBJ_FLAG_CLICKABLE);
+  } else {
+    for (lv_event_code_t code : {LV_EVENT_VALUE_CHANGED, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST})
+      lv_obj_add_event_cb(v.ring, &PoolPage::ring_event, code, this);
+  }
   lv_obj_set_style_arc_opa(v.ring, LV_OPA_COVER, LV_PART_MAIN);
   lv_obj_set_style_arc_opa(v.ring, LV_OPA_COVER, LV_PART_INDICATOR);
   lv_obj_set_style_arc_rounded(v.ring, true, LV_PART_MAIN);
@@ -207,16 +256,20 @@ static void hide_body(BodyView &v) {
   for (lv_obj_t *o : {v.icon, v.name, v.temp, v.sub, v.set, v.power.bg, v.minus.bg, v.plus.bg, v.source.bg, v.ring,
                       v.dot, v.knob})
     show(o, false);
-  v.dial = v.ring_taps = false;
+  v.dial = false;
 }
 
 void PoolPage::layout(int w, int h) {
   const auto &ids = model_.ids;
-  pool_.shown = *ids.pool_body || *ids.pool_switch;
-  spa_.shown = *ids.spa_body || *ids.spa_switch;
+  pool_.shown = card_body_ != 1 && (*ids.pool_body || *ids.pool_switch);
+  spa_.shown = card_body_ != 0 && (*ids.spa_body || *ids.spa_switch);
+  // The card is the body alone: its keys, not the feature keys.
   int features = 0;
-  for (const auto &f : ids.feature) features += *f ? 1 : 0;
-  for (int i = 0; i < 4; ++i) show(feature_[i].bg, *ids.feature[i]);
+  for (int i = 0; i < 4; ++i) {
+    const bool on = card_body_ < 0 && *ids.feature[i];
+    features += on ? 1 : 0;
+    show(feature_[i].bg, on);
+  }
   if (!pool_.shown) hide_body(pool_);
   if (!spa_.shown) hide_body(spa_);
 
@@ -224,6 +277,7 @@ void PoolPage::layout(int w, int h) {
   const int sh = std::max(lh(Font::BODY), lh(Font::ICON_SMALL));
   const int iw = lh(Font::ICON_SMALL) + ui::px(4);
   place(air_icon_, 0, (sh - lh(Font::ICON_SMALL)) / 2, iw, lh(Font::ICON_SMALL));
+  status_w_ = w;
   place(air_, iw + ui::px(2), (sh - lh(Font::BODY)) / 2, w / 2 - iw, lh(Font::BODY));
   place(warn_, w / 2, (sh - lh(Font::BODY)) / 2, w / 2 - iw - ui::px(2), lh(Font::BODY));
   place(warn_icon_, w - iw, (sh - lh(Font::ICON_SMALL)) / 2, iw, lh(Font::ICON_SMALL));
@@ -234,7 +288,7 @@ void PoolPage::layout(int w, int h) {
     bottom = h - key_h_ - gap_;
     const int kw = (w - gap_ * (features - 1)) / features;
     for (int i = 0, n = 0; i < 4; ++i) {
-      if (!*ids.feature[i]) continue;
+      if (card_body_ >= 0 || !*ids.feature[i]) continue;
       place_key(feature_[i], n * (kw + gap_), h - key_h_, kw, key_h_, key_font_);
       ++n;
     }
@@ -288,6 +342,7 @@ void PoolPage::place_tall(BodyView &v, int x, int y, int w, int h) {
   // The temperature and its line in the middle of the room between the top row and the keys: inside the dial where
   // there is room for one.
   const int room = h - 2 * key_h_ - 2 * gap_;
+  v.mx = x, v.my = y + key_h_ + gap_, v.mw = w, v.mh = room;
   place_dial(v, x, y + key_h_ + gap_, w, room);
   if (!v.dial) {
     const Font big = lh(Font::DIGITS) + lh(Font::BODY) <= room ? Font::DIGITS : Font::VALUE;
@@ -295,6 +350,8 @@ void PoolPage::place_tall(BodyView &v, int x, int y, int w, int h) {
     const int ty = y + key_h_ + gap_ + std::max(0, (room - lh(big) - lh(Font::BODY)) / 2);
     place(v.temp, x, ty, w, lh(big));
     place(v.sub, x, ty + lh(big), w, lh(Font::BODY));
+    align(v.temp, LV_TEXT_ALIGN_CENTER);   // in the middle of the panel, where the dial would stand
+    align(v.sub, LV_TEXT_ALIGN_CENTER);
     // Without room for the line, the flame icon and the On key still say how the body is.
     show(v.sub, room >= lh(big) + lh(Font::BODY));
   }
@@ -315,8 +372,11 @@ void PoolPage::place_tall(BodyView &v, int x, int y, int w, int h) {
 // The dial in the room (x, y, w, h) of a panel, as large as the room allows, with the temperature and its line inside.
 // No dial where the temperature would not fit inside the ring: the panel then shows the temperature alone.
 void PoolPage::place_dial(BodyView &v, int x, int y, int w, int h) {
-  v.dial = v.ring_taps = false;
-  const int d = std::min(w, h);
+  v.dial = false;
+  // On the tile at most 26 mm across, and none on a whole-page tile: pressed, the tile is drawn again whole, and with a
+  // ring on it that took the 7-inch so long that the tap was lost (2026-11-30). The card is drawn again only where it
+  // changes, so its dial takes the room it has.
+  const int d = card_body_ >= 0 ? std::min(w, h) : full_ ? 0 : std::min({w, h, ui::mm(26)});
   const int stroke = std::clamp(d * 8 / 100, std::max(4, ui::px(6)), ui::px(22));
   const int knob = stroke + ui::px(large_ ? 10 : 6);
   const int inner = d - 2 * std::max(stroke, knob);
@@ -329,7 +389,6 @@ void PoolPage::place_dial(BodyView &v, int x, int y, int w, int h) {
     return;
   }
   v.dial = true;
-  v.ring_taps = d >= ui::mm(30);   // smaller, a finger can't tell one degree from five: − and + set it
   v.cx = x + w / 2, v.cy = y + h / 2;
   v.stroke = stroke;
   v.radius = d / 2 - std::max(stroke, knob) / 2;
@@ -354,7 +413,7 @@ void PoolPage::place_dial(BodyView &v, int x, int y, int w, int h) {
 // The heat source has no room here: a tap on the icon or name steps through it, and the line under the name says it.
 void PoolPage::place_row(BodyView &v, int x, int y, int w, int h) {
   v.tall = false;
-  v.dial = v.ring_taps = false;
+  v.dial = false;
   for (lv_obj_t *o : {v.ring, v.dot, v.knob}) show(o, false);
   show(v.source.bg, false);
   const int kh = std::min(key_h_, h), ky = y + (h - kh) / 2;
@@ -376,6 +435,7 @@ void PoolPage::place_row(BodyView &v, int x, int y, int w, int h) {
   const int tw = ui::text_width("100°", big) + ui::px(4);
   right -= gap_ + tw;
   place(v.temp, std::max(right, x), y + (h - lh(big)) / 2, tw, lh(big));
+  v.mx = std::max(right, x), v.my = y, v.mw = tw, v.mh = h;
   show(v.temp, right >= x + lh(Font::ICON_SMALL));   // never over the icon: the keys matter more
   align(v.temp, LV_TEXT_ALIGN_RIGHT);
 
@@ -435,17 +495,28 @@ void PoolPage::paint() {
   paint_status();
   if (pool_.shown) paint_body(pool_, model_.pool, "pool");
   if (spa_.shown) paint_body(spa_, model_.spa, "spa");
-  for (int i = 0; i < 4; ++i) paint_feature(i);
+  if (card_body_ < 0)   // the card has no feature keys
+    for (int i = 0; i < 4; ++i) paint_feature(i);
 }
 
 void PoolPage::paint_status() {
-  const Reading &air = model_.air;
-  show(air_icon_, air.avail != Avail::MISSING);
-  show(air_, air.avail != Avail::MISSING);
+  // The readings on the left, in the order of Reading 1 to 4: the person's label or the entity's name, then the value
+  // in the entity's unit (the water's temperature is in the panels).
+  std::string temps;
+  for (int i = 0; i < READINGS; ++i) {
+    const Reading &r = model_.reading[i];
+    if (r.avail == Avail::MISSING) continue;
+    if (!temps.empty()) temps += " · ";
+    const char *label = *model_.ids.label[i] ? model_.ids.label[i] : r.name;
+    const std::string value = r.avail == Avail::OK ? reading_value(r.value, r.unit) : std::string("--");
+    temps += *label ? tessera::fill(tessera::fill(plugin_->text("reading"), "l", label).c_str(), "t", value) : value;
+  }
+  if (card_body_ >= 0) temps.clear();   // the card is one body: the readings stay on the tile
+  show(air_icon_, !temps.empty());
+  show(air_, !temps.empty());
   ui::set_color(air_icon_, theme::MUTED);
   ui::set_color(air_, theme::MUTED);
-  ui::set_text(air_, tessera::fill(plugin_->text("air"), "t",
-                                   air.avail == Avail::OK ? degrees(air.value) : std::string("--")));
+  ui::set_text(air_, temps);
 
   // A warning on the right: freeze protection first, then anything chosen that Home Assistant can't reach.
   const auto down = [](Avail a) { return a == Avail::UNAVAILABLE; };
@@ -455,6 +526,10 @@ void PoolPage::paint_status() {
   const bool freeze = model_.freeze.avail == Avail::OK && model_.freeze.on;
   const bool failed = failed_until_ && now() < failed_until_;   // a command just went unanswered: say so first
   const bool warn = failed || freeze || offline;
+  // The temperatures take the whole line, and the left half while a warning stands on the right.
+  const int iw = lh(Font::ICON_SMALL) + ui::px(4);
+  const int air_w = warn ? status_w_ / 2 - iw : status_w_ - iw - ui::px(2);
+  if (lv_obj_get_style_width(air_, LV_PART_MAIN) != air_w) lv_obj_set_width(air_, air_w);
   show(warn_, warn);
   show(warn_icon_, warn);
   if (!warn) return;
@@ -517,10 +592,11 @@ void PoolPage::paint_body(BodyView &v, const Body &b, const char *name_key) {
   const KeyLook step = ok && std::isfinite(b.set) ? KeyLook::OFF : KeyLook::DEAD;
   paint_key(v.minus, step);
   paint_key(v.plus, step);
-  const std::string set = ok ? degrees(v.p_set.active ? v.p_set.set : b.set) : std::string("--");
+  const float shown_set = v.dragging ? v.drag : v.p_set.active ? v.p_set.set : b.set;
+  const std::string set = ok ? degrees(shown_set) : std::string("--");
   ui::set_text(v.set, v.tall ? tessera::fill(plugin_->text("set"), "t", set) : set);
-  // A setpoint on its way is in the accent's ink colour until Home Assistant reports it.
-  ui::set_color(v.set, !ok ? theme::MUTED : v.p_set.active ? theme::ACCENT_ICON : theme::INK);
+  // A setpoint on its way (or under a finger) is in the accent's ink colour until Home Assistant reports it.
+  ui::set_color(v.set, !ok ? theme::MUTED : v.dragging || v.p_set.active ? theme::ACCENT_ICON : theme::INK);
   if (v.tall && v.source.w) {
     show(v.source.bg, heater);
     const char *mode = v.p_source.active ? v.p_source.mode : b.mode;
@@ -538,21 +614,28 @@ void PoolPage::paint_dial(BodyView &v, const Body &b) {
   const bool ok = b.avail == Avail::OK && dial_range(b, lo, hi);
   show(v.ring, v.dial && b.avail != Avail::MISSING);
   if (!v.dial || !v.ring) return;
-  lv_obj_set_style_arc_color(v.ring, ui::color(theme::TRACK), LV_PART_MAIN);
-  const float set = v.p_set.active ? v.p_set.set : b.set;
+  style_color(v.ring, LV_STYLE_ARC_COLOR, ui::color(theme::TRACK), LV_PART_MAIN);
+  // The setpoint: where a finger drags it, what was asked for, or what Home Assistant says.
+  const float set = v.dragging ? v.drag : v.p_set.active ? v.p_set.set : b.set;
   const bool has_set = ok && std::isfinite(set);
-  const theme::Role fill = v.p_set.active ? theme::ACCENT_TINT : b.on ? theme::ACCENT : theme::MUTED;
-  lv_obj_set_style_arc_color(v.ring, ui::color(fill), LV_PART_INDICATOR);
-  lv_obj_set_style_arc_opa(v.ring, has_set ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_INDICATOR);
+  const theme::Role fill = v.dragging || v.p_set.active ? theme::ACCENT_TINT : b.on ? theme::ACCENT : theme::MUTED;
+  style_color(v.ring, LV_STYLE_ARC_COLOR, ui::color(fill), LV_PART_INDICATOR);
+  style_num(v.ring, LV_STYLE_ARC_OPA, has_set ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_INDICATOR);
+  // The ring is filled by its value, in whole degrees, over the dial's range: the card's finger moves the same value.
+  if (ok) {
+    const int vlo = static_cast<int>(std::lround(lo)), vhi = static_cast<int>(std::lround(hi));
+    if (lv_arc_get_min_value(v.ring) != vlo || lv_arc_get_max_value(v.ring) != vhi) lv_arc_set_range(v.ring, vlo, vhi);
+    const int value = has_set ? std::clamp(static_cast<int>(std::lround(set)), vlo, vhi) : vlo;
+    if (!v.dragging && lv_arc_get_value(v.ring) != value) lv_arc_set_value(v.ring, value);
+  }
   const int at = has_set ? dial_angle(set, lo, hi) : DIAL_FROM;
-  lv_arc_set_angles(v.ring, DIAL_FROM, at > DIAL_FROM ? at % 360 : DIAL_FROM);
 
   show(v.knob, has_set);
   if (has_set) {
     place_mark(v.knob, v, at, v.knob_d);
     ui::set_fill(v.knob, Tone::NORMAL, theme::KNOB);
-    lv_obj_set_style_border_width(v.knob, std::max(1, ui::px(2)), 0);
-    lv_obj_set_style_border_color(v.knob, ui::color(fill), 0);
+    style_num(v.knob, LV_STYLE_BORDER_WIDTH, std::max(1, ui::px(2)), 0);
+    style_color(v.knob, LV_STYLE_BORDER_COLOR, ui::color(fill), 0);
   }
   const bool has_temp = ok && std::isfinite(b.temp);
   show(v.dot, has_temp);
@@ -597,28 +680,50 @@ void PoolPage::fail(Pending &p) {
 
 // One tap does one thing: the key under the finger. A tap beside every key does nothing (there is no card to open).
 void PoolPage::on_tap() {
-  if (!model_.chosen_any() || model_.too_large) return;
   const tessera::Point at = tessera::tap_point();
-  if (at.x < 0) return;
+  // Every tap the page gets, and what it hit: the screen's log then tells a tap that never came from one that missed.
+  ESP_LOGI(TAG, "tap at %d,%d", at.x, at.y);
+  if (!model_.chosen_any() || model_.too_large || at.x < 0) return;
   for (int i = 0; i < 4; ++i)
-    if (hit(feature_[i], at.x, at.y)) return tap_feature(i);
+    if (hit(feature_[i], at.x, at.y)) {
+      ESP_LOGI(TAG, "tap: feature %d", i + 1);
+      return tap_feature(i);
+    }
   for (int b = 0; b < 2; ++b) {
     BodyView &v = view(b);
     if (!v.shown) continue;
-    if (hit(v.power, at.x, at.y)) return tap_power(b);
-    if (hit(v.minus, at.x, at.y)) return tap_step(b, -1);
-    if (hit(v.plus, at.x, at.y)) return tap_step(b, +1);
-    if (hit(v.source, at.x, at.y)) return tap_source(b);
-    if (tap_ring(b, at.x, at.y)) return;
+    const char *body = b ? "spa" : "pool";
+    if (hit(v.power, at.x, at.y)) {
+      ESP_LOGI(TAG, "tap: %s on/off", body);
+      return tap_power(b);
+    }
+    if (hit(v.minus, at.x, at.y) || hit(v.plus, at.x, at.y)) {
+      const int dir = hit(v.plus, at.x, at.y) ? +1 : -1;
+      ESP_LOGI(TAG, "tap: %s %s", body, dir > 0 ? "+" : "-");
+      return tap_step(b, dir);
+    }
     const bool source_key = v.tall && v.source.w;
-    if (!source_key && inside(at.x, at.y, v.nx, v.ny, v.nw, v.nh)) return tap_source(b);
+    if (hit(v.source, at.x, at.y) || (!source_key && inside(at.x, at.y, v.nx, v.ny, v.nw, v.nh))) {
+      ESP_LOGI(TAG, "tap: %s heat source", body);
+      return tap_source(b);
+    }
+    // On the tile, the temperature (and its dial) opens the body's card; on the card the dial takes its own finger.
+    if (card_body_ < 0 && inside(at.x, at.y, v.mx, v.my, v.mw, v.mh)) {
+      ESP_LOGI(TAG, "tap: %s card", body);
+      return open_body(b);
+    }
   }
+  ESP_LOGI(TAG, "tap: no key there (pool dial %d at %d,%d r %d, spa dial %d at %d,%d r %d)", pool_.dial, pool_.cx, pool_.cy,
+           pool_.radius, spa_.dial, spa_.cx, spa_.cy, spa_.radius);
 }
 
 void PoolPage::tap_power(int b) {
   const Body &m = model_body(b);
   BodyView &v = view(b);
-  if (m.power != Avail::OK) return;
+  if (m.power != Avail::OK) {
+    ESP_LOGI(TAG, "tap: the on/off switch is not available");
+    return;
+  }
   Pending &p = v.p_power;
   // Ask for the opposite of what the key shows: a second tap while it waits takes the first back.
   p.on = !(p.active ? p.on : m.on);
@@ -632,25 +737,39 @@ void PoolPage::tap_power(int b) {
 void PoolPage::tap_step(int b, int dir) {
   const Body &m = model_body(b);
   const Pending &p = view(b).p_set;
-  if (m.avail != Avail::OK || !std::isfinite(m.set)) return;
+  if (m.avail != Avail::OK || !std::isfinite(m.set)) {
+    ESP_LOGI(TAG, "tap: the heater is not available or has no set temperature");
+    return;
+  }
   want_set(b, (p.active ? p.set : m.set) + dir);
 }
 
-// A tap on the dial's ring: the setpoint where the finger is, in whole degrees. Only a tap on the stroke counts (as wide
-// as a finger), and only within the ring's 270°; in its gap at the bottom a tap goes to the nearer end.
-bool PoolPage::tap_ring(int b, int x, int y) {
-  BodyView &v = view(b);
-  const Body &m = model_body(b);
-  float lo = 0, hi = 0;
-  if (!v.dial || !v.ring_taps || m.avail != Avail::OK || !std::isfinite(m.set) || !dial_range(m, lo, hi)) return false;
-  const float dx = x - v.cx, dy = y - v.cy;
-  const float reach = std::max<float>(v.stroke, ui::mm(5));
-  if (std::fabs(std::hypot(dx, dy) - v.radius) > reach) return false;
-  float a = std::atan2(dy, dx) * 180 / 3.14159265f - DIAL_FROM;
-  while (a < 0) a += 360;
-  if (a > DIAL_SPAN) a = a > DIAL_SPAN + (360 - DIAL_SPAN) / 2 ? 0 : DIAL_SPAN;
-  want_set(b, std::roundf(lo + (hi - lo) * a / DIAL_SPAN));
-  return true;
+// The body's card, for the entities of this tile: the dial a finger drags, and the body's keys.
+void PoolPage::open_body(int b) {
+  plugin_->card_ids = model_.ids;
+  plugin_->card_body = b;
+  tessera::open_card(plugin_->plugin_id(), "body", b ? model_.ids.spa_body : model_.ids.pool_body, tile_,
+                     plugin_->text(b ? "spa" : "pool"));
+}
+
+// The card's dial under a finger: while it moves, the knob and "Set" follow it (nothing is sent); when it lets go, the
+// setpoint goes to Home Assistant as a tap on + or - does.
+void PoolPage::ring_event(lv_event_t *e) {
+  auto *self = static_cast<PoolPage *>(lv_event_get_user_data(e));
+  auto *ring = static_cast<lv_obj_t *>(lv_event_get_target(e));
+  const int b = ring == self->spa_.ring ? 1 : 0;
+  BodyView &v = self->view(b);
+  const int value = lv_arc_get_value(ring);
+  if (lv_event_get_code(e) == LV_EVENT_VALUE_CHANGED) {
+    v.dragging = true;
+    v.drag = value;
+  } else {
+    if (!v.dragging) return;
+    v.dragging = false;
+    ESP_LOGI(TAG, "drag: %s to %d", b ? "spa" : "pool", value);
+    self->want_set(b, static_cast<float>(value));
+  }
+  self->paint();
 }
 
 // Ask Home Assistant for a setpoint, within the heater's limits. The first change goes at once; changes after it within
@@ -661,7 +780,10 @@ void PoolPage::want_set(int b, float want) {
   if (std::isfinite(m.min)) want = std::max(want, m.min);
   if (std::isfinite(m.max)) want = std::min(want, m.max);
   const float shown = p.active ? p.set : m.set;
-  if (std::fabs(want - shown) < 0.5f) return;   // at a limit, or where it already is: nothing to ask for
+  if (std::fabs(want - shown) < 0.5f) {   // at a limit, or where it already is: nothing to ask for
+    ESP_LOGI(TAG, "tap: already at %.0f", want);
+    return;
+  }
   p.set = want;
   p.active = true;
   p.until = now() + WAIT_S;
@@ -684,7 +806,10 @@ void PoolPage::send_set(int b) {
 void PoolPage::tap_source(int b) {
   const Body &m = model_body(b);
   BodyView &v = view(b);
-  if (m.avail != Avail::OK || !m.mode_count) return;
+  if (m.avail != Avail::OK || !m.mode_count) {
+    ESP_LOGI(TAG, "tap: the heater is not available or has no heat sources");
+    return;
+  }
   Pending &p = v.p_source;
   // The next of the body's heat sources, after the one the key shows.
   const char *shown = p.active ? p.mode : m.mode;
@@ -702,7 +827,10 @@ void PoolPage::tap_source(int b) {
 
 void PoolPage::tap_feature(int i) {
   const Feature &f = model_.feature[i];
-  if (f.avail != Avail::OK) return;
+  if (f.avail != Avail::OK) {
+    ESP_LOGI(TAG, "tap: the feature is not available");
+    return;
+  }
   Pending &p = p_feature_[i];
   p.on = !(p.active ? p.on : f.on);
   p.active = true;

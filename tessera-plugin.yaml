@@ -20,11 +20,17 @@ permissions:
   home_assistant_actions: [switch.turn_on, switch.turn_off, light.turn_on, light.turn_off,
                            water_heater.set_temperature, water_heater.set_operation_mode]
 
+# One body full size, opened by a tap on its temperature in the tile: a dial you drag to set the temperature, and the
+# body's keys. Its title says which body ("Pool", "Spa").
+cards:
+  - { id: body, name: card_name }
+
 tiles:
   - id: pool
     name: tile_name
     icon: pool
-    sizes: { full: true }
+    # The whole page, or 3 x 2 to 4 x 3 of the grid beside other tiles.
+    sizes: { min: 3x2, max: 4x3, full: true }
     # About fifty labels, blocks and icons for two body panels, four feature keys and a status strip, plus the model.
     memory: 5000
     example: tile_example
@@ -47,8 +53,20 @@ tiles:
       - { id: feature_2, kind: entity, domains: [switch, light], group: group_features, label: opt_feature_2 }
       - { id: feature_3, kind: entity, domains: [switch, light], group: group_features, label: opt_feature_3 }
       - { id: feature_4, kind: entity, domains: [switch, light], group: group_features, label: opt_feature_4 }
-      - { id: air, kind: entity, domains: [sensor], device_class: [temperature], matches: [air_sensor, air],
-          attributes: [unit_of_measurement], group: group_status, label: opt_air }
+      # Readings on the top line, each with an optional short label (the entity's name without the controller's when
+      # it is left empty). Fill from a device suggests the air, the solar panels, the salt and the chlorinator.
+      - { id: reading_1, kind: entity, domains: [sensor, number], matches: [air_sensor, air],
+          attributes: [unit_of_measurement], group: group_status, label: opt_reading_1, hint: opt_reading_hint }
+      - { id: label_1, kind: text, group: group_status, label: opt_label_1, hint: opt_label_hint }
+      - { id: reading_2, kind: entity, domains: [sensor, number], matches: [solar_sensor, solar],
+          attributes: [unit_of_measurement], group: group_status, label: opt_reading_2 }
+      - { id: label_2, kind: text, group: group_status, label: opt_label_2 }
+      - { id: reading_3, kind: entity, domains: [sensor, number], matches: [salt],
+          attributes: [unit_of_measurement], group: group_status, label: opt_reading_3 }
+      - { id: label_3, kind: text, group: group_status, label: opt_label_3 }
+      - { id: reading_4, kind: entity, domains: [sensor, number], matches: [output_pool],
+          attributes: [unit_of_measurement], group: group_status, label: opt_reading_4 }
+      - { id: label_4, kind: text, group: group_status, label: opt_label_4 }
       - { id: freeze, kind: entity, domains: [binary_sensor], matches: [freeze], group: group_status,
           label: opt_freeze, hint: opt_freeze_hint }
       - { id: heater_1, kind: entity, domains: [binary_sensor], matches: [gas_heater, solar_heater, heater],

@@ -84,7 +84,7 @@ about and could be compiled on its own for a host-side test later.
 
 ## 4. Navigation / Routing Structure
 
-There's one surface, the whole-page tile. No cards, popups or top-bar items in v1.
+One tile (whole page, or 3x2 to 4x3) and one card (`body`, opened from the tile). No popups or top-bar items in v1.
 
 | Surface | What | Notes |
 |---|---|---|
@@ -308,6 +308,7 @@ The plugin has no palette or fonts of its own. It uses Tessera's.
 | Version | Date | Summary |
 |---|---|---|
 | 1.0 | 2026-11-18 | Initial blueprint: one whole-page tile at API 0.26, 12 entity options with Fill from a device, pending-state control loop |
+| 1.5 | 2026-11-30 | Tile + body card: the tile's dial only shows (≤ 26 mm, none on a whole-page tile, whose press redraw with a ring lost every tap); a tap on a body's temperature opens `BodyCard` (the page in one-body mode) with a large `lv_arc` a finger drags (VALUE_CHANGED previews, RELEASED sends). Sizes 3x2–4x3 beside `full`. Top line: Reading/Label 1–4 |
 | 1.4 | 2026-11-27 | Panels with room get a dial: `lv_arc` (as `air_quality`), 270° from 40 % of `max_temp` to `max_temp`, dot at the water, knob at the setpoint; a tap on the ring (≥ 30 mm) sets the temperature. Rows keep no dial |
 | 1.3 | 2026-11-21 | Controls: pending loop, first setpoint tap sent at once then 2 s coalescing, name tap for the heat source |
 | 1.2 | 2026-11-21 | Layout by measuring (panels side by side / stacked / rows); on keys ACCENT; heating = flame icon |

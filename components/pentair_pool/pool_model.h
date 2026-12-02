@@ -9,11 +9,15 @@ namespace esphome::pentair_pool {
 // MISSING: nobody chose the entity (its part is hidden). UNAVAILABLE: chosen, but Home Assistant has no value. OK: a value.
 enum class Avail : uint8_t { MISSING, UNAVAILABLE, OK };
 
+// The readings of the top line (Reading 1 to 4 in the tile's settings): the air, the salt, pH, whatever was chosen.
+constexpr int READINGS = 4;
+
 // The entity ids the page acts on, copied from the tile's options in create().
 struct Entities {
   char pool_body[48], pool_switch[48], spa_body[48], spa_switch[48];
   char feature[4][48];
-  char air[48], freeze[48], heater[2][48];
+  char reading[READINGS][48], freeze[48], heater[2][48];
+  char label[READINGS][65];   // the person's short name for a reading; empty: the entity's own
 };
 
 // A body of water: the pool or the spa. A water_heater for the temperatures and the heat source, a switch for on/off.
@@ -41,6 +45,7 @@ struct Reading {
   bool on = false;                // for a binary_sensor
   float value = 0;                // for a sensor
   char unit[8] = "";
+  char name[40] = "";             // the entity's name, without the controller's (trim_names)
 };
 
 class PoolModel {
@@ -56,7 +61,7 @@ class PoolModel {
   Entities ids{};
   Body pool, spa;
   Feature feature[4];
-  Reading air, freeze, heater[2];
+  Reading reading[READINGS], freeze, heater[2];
 
  private:
   void trim_names(JsonObjectConst entities);

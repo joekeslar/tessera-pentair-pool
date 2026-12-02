@@ -1,5 +1,5 @@
 # Pentair pool — Current Context
-**Last updated:** 2026-11-27 — Dial with tap-to-set ring on panels; bench clean on 5 screens incl. waveshare7b; real-screen test next.
+**Last updated:** 2026-12-02 — Tile + body card works on the real 7" at 3x3; touch loss put down to the 7B boot fault plus redraw delay.
 
 > **How to maintain this file — it is a SNAPSHOT, not a log.**
 > Claude reads this at the start of every session, so every line has a recurring cost.
@@ -27,7 +27,7 @@
 ## Current State
 
 **Build phase:** Foundation
-**Overall status:** The pool page reads and controls everything in v1 on the bench; never run on a real screen yet.
+**Overall status:** The pool page reads and controls everything in v1 on the bench; runs on a real 7" at 3x3.
 **Active enhancement:** [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
 
 ---
@@ -36,9 +36,9 @@
 
 > Rolling, max ~3. One line each: date — what happened → link to its plan.md. Drop the oldest.
 
+- 2026-12-01 — 001 Phase 4: tile + body card (drag dial), readings 1-4; real 7" ok at 3x3 → [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
 - 2026-11-27 — 001 Phase 4: temperature dial, tap the ring to set → [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
 - 2026-11-24 — 001 Phase 4: README, CHANGELOG, store.png → [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
-- 2026-11-21 — 001 Phase 3: controls with pending state; bench clean → [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
 
 ---
 
@@ -50,13 +50,17 @@
 
 ## Open Issues
 
-- Never built on a real screen; repo is private (github.com/joekeslar/tessera-pentair-pool): the app may need it public
+- Whole page on the 7" (fw 0.69.0): the user judged the redraw delay fixed, but no log shows taps landing there yet
+- 7B touch can be dead after a restart (suspect: GT911 at boot, Tessera issue 257); not this plugin's
+- One `Reset Reason: Other Watchdog` after the 2026-12-01 05:09 restart; cause unknown, watch for another
+- Repo is private (github.com/joekeslar/tessera-pentair-pool): the app may need it public
+- Two Tessera app faults (Fill from a device, label wipe); write-ups on hold → key-facts, "Tessera app faults"
 
 ---
 
 ## What's Next
 
-- [ ] 001 Phase 4: real screen (incl. 10 s timeout, name tap for heat source), then push and add the repo URL in the app
+- [ ] 001 Phase 4: log a whole-page test on the 7", test the 10 s timeout and name tap, then push and add the repo URL in the app
 
 ---
 
@@ -78,6 +82,8 @@
 |---|---|
 | IntelliCenter entities, attributes, actions, `water_heater`, `OBJTYPE` | [IntelliCenter entities](key-facts.md#intellicenter-entities) |
 | Full-page tile, `sizes: { full: true }`, plugin API minor | [Full-page tile](key-facts.md#full-page-tile) |
+| Fill from a device, the app's tile inspector | [Tessera app faults](key-facts.md#tessera-app-faults) |
+| The dial, LVGL styles in paint, lost or late taps | [Drawing cost on the 7-inch](key-facts.md#drawing-cost-on-the-7-inch-2026-11-30) |
 
 ---
 

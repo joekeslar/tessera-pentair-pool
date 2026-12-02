@@ -8,6 +8,8 @@ namespace esphome::pentair_pool {
 
 static const char *const FEATURE_KEY[4] = {"feature_1", "feature_2", "feature_3", "feature_4"};
 static const char *const HEATER_KEY[2] = {"heater_1", "heater_2"};
+static const char *const READING_KEY[READINGS] = {"reading_1", "reading_2", "reading_3", "reading_4"};
+static const char *const LABEL_KEY[READINGS] = {"label_1", "label_2", "label_3", "label_4"};
 
 static void copy(char *to, size_t size, const char *from) { snprintf(to, size, "%s", from ? from : ""); }
 
@@ -34,13 +36,18 @@ void PoolModel::choose(const JsonObjectConst &options) {
   copy(ids.spa_body, sizeof(ids.spa_body), options["spa_body"] | "");
   copy(ids.spa_switch, sizeof(ids.spa_switch), options["spa_switch"] | "");
   for (int i = 0; i < 4; ++i) copy(ids.feature[i], sizeof(ids.feature[i]), options[FEATURE_KEY[i]] | "");
-  copy(ids.air, sizeof(ids.air), options["air"] | "");
+  for (int i = 0; i < READINGS; ++i) {
+    copy(ids.reading[i], sizeof(ids.reading[i]), options[READING_KEY[i]] | "");
+    copy(ids.label[i], sizeof(ids.label[i]), options[LABEL_KEY[i]] | "");
+  }
   copy(ids.freeze, sizeof(ids.freeze), options["freeze"] | "");
   for (int i = 0; i < 2; ++i) copy(ids.heater[i], sizeof(ids.heater[i]), options[HEATER_KEY[i]] | "");
 }
 
 bool PoolModel::chosen_any() const {
-  if (*ids.pool_body || *ids.pool_switch || *ids.spa_body || *ids.spa_switch || *ids.air || *ids.freeze) return true;
+  if (*ids.pool_body || *ids.pool_switch || *ids.spa_body || *ids.spa_switch || *ids.freeze) return true;
+  for (const auto &r : ids.reading)
+    if (*r) return true;
   for (const auto &f : ids.feature)
     if (*f) return true;
   return false;
@@ -96,8 +103,9 @@ static void read_reading(Reading &r, const char *id, JsonObjectConst e, bool bin
 // there is nothing to compare, and a name that would be left empty keeps its words.
 void PoolModel::trim_names(JsonObjectConst e) {
   static const char *const KEYS[] = {"pool_body", "pool_switch", "spa_body", "spa_switch", "feature_1", "feature_2",
-                                     "feature_3", "feature_4", "air", "freeze", "heater_1", "heater_2"};
-  const char *names[12];
+                                     "feature_3", "feature_4", "reading_1", "reading_2", "reading_3", "reading_4",
+                                     "freeze", "heater_1", "heater_2"};
+  const char *names[sizeof(KEYS) / sizeof(KEYS[0])];
   int n = 0;
   for (const char *key : KEYS) {
     const char *name = e[key]["name"] | "";
@@ -113,10 +121,12 @@ void PoolModel::trim_names(JsonObjectConst e) {
       if (ch == ' ') prefix = i + 1;
     }
   }
-  for (Feature &f : feature) {
-    const size_t len = strlen(f.name);
-    if (prefix && len > prefix && !strncmp(f.name, names[0], prefix)) memmove(f.name, f.name + prefix, len - prefix + 1);
-  }
+  const auto trim = [&](char *name) {
+    const size_t len = strlen(name);
+    if (prefix && len > prefix && !strncmp(name, names[0], prefix)) memmove(name, name + prefix, len - prefix + 1);
+  };
+  for (Feature &f : feature) trim(f.name);
+  for (Reading &r : reading) trim(r.name);
 }
 
 void PoolModel::read(JsonObjectConst data) {
@@ -133,8 +143,11 @@ void PoolModel::read(JsonObjectConst data) {
     copy(f.name, sizeof(f.name), fe["name"] | "");
     if (f.avail == Avail::OK) f.on = !strcmp(fe["state"] | "", "on");
   }
+  for (int i = 0; i < READINGS; ++i) {
+    read_reading(reading[i], ids.reading[i], e[READING_KEY[i]], false);
+    copy(reading[i].name, sizeof(reading[i].name), e[READING_KEY[i]]["name"] | "");
+  }
   trim_names(e);
-  read_reading(air, ids.air, e["air"], false);
   read_reading(freeze, ids.freeze, e["freeze"], true);
   for (int i = 0; i < 2; ++i) read_reading(heater[i], ids.heater[i], e[HEATER_KEY[i]], true);
   // A body heats while it runs and a chosen heater runs. On a shared system only one body runs at a time.

@@ -2,6 +2,7 @@
 // The whole-page tile (ai/blueprint.md §4): a status strip on top, the Pool and Spa panels, a row of feature keys at the
 // bottom. Every object is made and placed in create(); on_state and on_theme only paint (ui::set_*, hidden flags).
 #include "esphome/components/smart_display/plugin_api.h"
+#include "pentair_pool.h"
 #include "pool_model.h"
 
 namespace esphome::pentair_pool {
@@ -32,25 +33,34 @@ struct BodyView {
   Key power, minus, plus, source;
   int nx = 0, ny = 0, nw = 0, nh = 0;   // the icon and name: steps the heat source where there is no source key
   // The dial round the temperature (panels with room for it): a 270° track filled up to the setpoint, a dot at the
-  // water's temperature, a knob at the setpoint. A tap on the ring sets the temperature there, where it is large enough.
+  // water's temperature, a knob at the setpoint. On the tile it only shows; on the body card a finger drags it.
   lv_obj_t *ring = nullptr, *dot = nullptr, *knob = nullptr;
-  bool dial = false, ring_taps = false;
+  bool dial = false;
   int cx = 0, cy = 0, radius = 0, stroke = 0, knob_d = 0, dot_d = 0;   // radius: to the middle of the stroke
+  bool dragging = false;   // a finger on the card's dial: `drag` is where it stands, not yet sent
+  int drag = 0;
+  int mx = 0, my = 0, mw = 0, mh = 0;   // the temperature (with its dial): a tap there on the tile opens the card
   Pending p_power, p_set, p_source;
 };
 
+// The page, as a tile (card_body -1: the pool, the spa, the feature keys and the top line) or inside the body card
+// (card_body 0 the pool, 1 the spa: that body alone, its dial taking a finger).
 class PoolPage : public tessera::Tile {
  public:
-  explicit PoolPage(const tessera::Plugin *plugin) : plugin_(plugin) {}
+  explicit PoolPage(PentairPool *plugin, int card_body = -1) : plugin_(plugin), card_body_(card_body) {}
 
   void create(const tessera::TileContext &c) override;
+  void open_as_card(lv_obj_t *parent, int width, int height);
   void on_state(JsonObjectConst data) override;
   void on_tick(uint32_t epoch) override;
   void on_theme() override;
   void on_tap() override;
 
  private:
+  void build(lv_obj_t *parent, int width, int height);
   void layout(int width, int height);
+  void open_body(int body);
+  static void ring_event(lv_event_t *e);
   void make_body(BodyView &v, uint32_t icon);
   void place_tall(BodyView &v, int x, int y, int w, int h);
   void place_row(BodyView &v, int x, int y, int w, int h);
@@ -62,7 +72,6 @@ class PoolPage : public tessera::Tile {
   uint32_t now() const;
   void tap_power(int body);
   void tap_step(int body, int dir);
-  bool tap_ring(int body, int x, int y);
   void want_set(int body, float value);
   void place_dial(BodyView &v, int x, int y, int w, int h);
   void paint_dial(BodyView &v, const Body &b);
@@ -74,10 +83,12 @@ class PoolPage : public tessera::Tile {
   BodyView &view(int body) { return body ? spa_ : pool_; }
   const Body &model_body(int body) const { return body ? model_.spa : model_.pool; }
 
-  const tessera::Plugin *plugin_;
+  PentairPool *plugin_;
+  int card_body_ = -1, tile_ = -1;
+  bool full_ = false;   // the tile is the whole page: no dial there (pressed, the screen drew it again too slowly)
   PoolModel model_;
   bool large_ = true;
-  int gap_ = 0, key_h_ = 0;
+  int gap_ = 0, key_h_ = 0, status_w_ = 0;
   tessera::Font key_font_ = tessera::Font::BODY_LARGE;
 
   lv_obj_t *root_ = nullptr;            // everything but the message, hidden while the message shows
@@ -88,6 +99,20 @@ class PoolPage : public tessera::Tile {
   Pending p_feature_[4];
   uint32_t ticks_ = 0;           // seconds on the glass: the clock while the screen's own is not set
   uint32_t failed_until_ = 0;    // "Didn't respond" shows in the status strip until then
+};
+
+// The body card: the page for one body (PentairPool::card_body), full size.
+class BodyCard : public tessera::Card {
+ public:
+  explicit BodyCard(PentairPool *plugin) : page_(plugin, plugin->card_body) {}
+  void open(const tessera::CardContext &c) override { page_.open_as_card(c.parent, c.width, c.height); }
+  void on_state(JsonObjectConst data) override { page_.on_state(data); }
+  void on_tick(uint32_t epoch) override { page_.on_tick(epoch); }
+  void on_theme() override { page_.on_theme(); }
+  void on_tap() override { page_.on_tap(); }
+
+ private:
+  PoolPage page_;
 };
 
 }  // namespace esphome::pentair_pool

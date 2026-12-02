@@ -49,3 +49,31 @@ maker's own Home Assistant (2026-11-18):
 - `store_image.py` only draws the 10" from tile grids (`span` NxM), so a `full`-only tile gets the icon layout, and
   the icon hides the CYD. Instead, run the tool's `picture()` with `('first', theme)` shots for all three screens
   `--from .preview` (2026-11-24, 001 plan log). The plugins repo reports plugin API 0.29 as of 2026-11-24
+
+## Drawing cost on the 7-inch (2026-11-30)
+
+- A pressed tile is drawn again whole (its pressed colour). On a **whole-page** tile with any dial on it (40 mm, 26 mm,
+  even a thin square-ended ring) that took the 7" ~700-750 ms: LVGL saw every tap as a hold and the page got no taps.
+  On 0.63.0 the whole page without the dial took every tap; at 3x3 a 26 mm dial is fine. Hence: the tile's dial only
+  shows (none at whole page), and the dial a finger drags lives on the body card (`BodyCard`). On the screen (3x3,
+  0.69.0): card opens, drag sends on release, its paints take 20-29 ms.
+- **Whole page on 0.69.0 (2026-12-01): mixed evidence.** One log: six presses, no `tap at`, no `let go`, cause not
+  found (the tile did flash). A later log: six presses with `let go ~660 ms`, tile not confirmed. The user then tested
+  and judged the redraw delay fixed; no log of a working whole page was taken. Not shown: that other plugins' whole-page
+  tiles fail (the one tried was Ora, a screensaver).
+- Touch dead everywhere after a restart on the 7B, display fine: the suspect is GT911 at boot (Tessera issue 257, open;
+  the fix is ESPHome 15021). Tell them apart: no `press x=` lines at all = the chip; presses but no taps = not the chip.
+- Never set an LVGL style in a paint path without comparing first (`style_color`/`style_num` in pool_page.cpp; Tessera's
+  `ui::set_*` already compare): each set redraws the object, a border width lays the page out again. Painting the page
+  went from ~60 ms to ~18 ms.
+- The screen's own log shows it: `let go N ms after LVGL heard the press` above ~400 ms means the screen is too busy.
+
+## Tessera app faults
+
+- Fill from a device fills only salt and chlorinator output: the app's `entityFits` needs `_<word>` at the id's end,
+  and IntelliCenter ids are bare (`water_heater.pool`, `binary_sensor.freeze`); both heater slots get `gas_heater`.
+  Fix is the app's (match a whole object_id; an `integrations:` filter on entity options). No plugin workaround, by
+  choice. Write-ups for the maintainer (this, the integration filter) are on hold
+- App inspector: a text option (Label 1-4) typed but not yet saved (saves on Enter/blur) is wiped when the option list
+  redraws on an entity update (`PluginOptions.vue`, one-way `:value`). Workaround: press Enter or Tab right after
+  typing. Also for the on-hold write-ups
