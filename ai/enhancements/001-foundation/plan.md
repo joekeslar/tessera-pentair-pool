@@ -222,4 +222,5 @@ then on the real screen.
   cut-off card and the icon over the CYD
 - On the 7" with the large dials (whole page and 3x3) the user confirmed taps land; 0.2.1 pushed
 - 10 s timeout tested on the 7" by the user: works (pending, back, "Didn't respond")
-- Next: name tap, repo URL in the app (repo is private)
+- Name tap tested on the 7" by the user: opens the body's card
+- Next: the repo URL in the app (repo is private: public or not is the user's call), then close out 001

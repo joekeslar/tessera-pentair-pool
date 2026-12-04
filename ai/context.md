@@ -1,5 +1,5 @@
 # Pentair pool — Current Context
-**Last updated:** 2026-12-04 — 0.2.1 pushed and on the screen; 10 s timeout works on the 7".
+**Last updated:** 2026-12-04 — 0.2.1 pushed; 10 s timeout and name tap work on the 7"; only the repo URL is left.
 
 > **How to maintain this file — it is a SNAPSHOT, not a log.**
 > Claude reads this at the start of every session, so every line has a recurring cost.
@@ -60,7 +60,7 @@
 
 ## What's Next
 
-- [ ] 001 Phase 4: test the name tap (opens the card), then add the repo URL in the app
+- [ ] 001 Phase 4: add the repo URL in the app (repo private: make it public?), then close out 001
 
 ---
 
