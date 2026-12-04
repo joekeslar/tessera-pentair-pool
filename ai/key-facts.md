@@ -37,11 +37,12 @@ and the plugin's gaps is [`ideas/intellicenter-coverage.md`](enhancements/ideas/
 - **Covers**: `cover.<x>` open/close (EXTINSTR/COVER). **No `climate`, `select` or `button` entities**: UltraTemp shows
   only as one more heater in `operation_list`
 - When the controller drops, every entity goes `unavailable` together
-- **Fill from a device doesn't work on the maker's install.** The app's `entityFits` (Tessera
+- **Fill from a device barely works on the maker's install.** The app's `entityFits` (Tessera
   `web/src/model/plugins.ts`) matches a word only as the end of the id **after an underscore** (`_pool`), or as a
-  translation key. Bare ids like `switch.pool` never match, so only `air` fits and a device needs at least 2. It
-  works where ids carry the device name (`switch.backyard_pool`). Options with no `matches`/`device_class`
-  (the features) are never filled from a device
+  translation key. Bare ids (`switch.pool`, `water_heater.pool`, `binary_sensor.freeze`) never match, nor do
+  `sensor.air_sensor` and `sensor.solar_sensor_1`. Checked 2026-12-04 against the 26 real entities: it fills only
+  salt, chlorinator output, and both heater slots with the gas heater. It works where ids carry the device name
+  (`switch.backyard_pool`). Options with no `matches`/`device_class` (the features) are never filled from a device
 
 ## Full-page tile
 
@@ -90,10 +91,15 @@ and the plugin's gaps is [`ideas/intellicenter-coverage.md`](enhancements/ideas/
 
 ## Tessera app faults
 
-- Fill from a device fills only salt and chlorinator output: the app's `entityFits` needs `_<word>` at the id's end,
-  and IntelliCenter ids are bare (`water_heater.pool`, `binary_sensor.freeze`); both heater slots get `gas_heater`.
-  Fix is the app's (match a whole object_id; an `integrations:` filter on entity options). No plugin workaround, by
-  choice. Write-ups for the maintainer (this, the integration filter) are on hold
-- App inspector: a text option (Label 1-4) typed but not yet saved (saves on Enter/blur) is wiped when the option list
-  redraws on an entity update (`PluginOptions.vue`, one-way `:value`). Workaround: press Enter or Tab right after
-  typing. Also for the on-hold write-ups
+Checked 2026-12-04 against Tessera main (`dc55e8c`) and the maker's real entities. The 0.2.x redesign did not touch
+the tile's options, so neither depends on it.
+
+- Fill from a device, two separate things (details in "IntelliCenter entities" above):
+  - **Bare ids never match** (`_<word>` at the id's end is required). A design limit of the app, not a bug: it keeps a
+    word from matching inside another. A fix would be the app's: also match a whole object_id, or an
+    `integrations:` filter on entity options
+  - **Two options can get the same entity**: `deviceFills` gives each option its own pick, so Heater 1 and Heater 2
+    both get `binary_sensor.gas_heater`. A real app bug that would hit any plugin with two alike options
+  - No plugin workaround, by choice. Write-ups for the maintainer are on hold
+- Fixed: the inspector no longer wipes a Label typed but not yet saved when the option list redraws (`PluginOptions.vue`
+  keeps a draft until the field is left). Confirmed by the user in the app 2026-12-04

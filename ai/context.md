@@ -54,7 +54,7 @@
 - One `Reset Reason: Other Watchdog` after the 2026-12-01 05:09 restart; cause unknown, watch for another
 - A body without a heater (no `water_heater`) shows "-- Unavailable" → [`ideas/intellicenter-coverage.md`](enhancements/ideas/intellicenter-coverage.md)
 - Repo is private (github.com/joekeslar/tessera-pentair-pool): the app may need it public
-- Two Tessera app faults (Fill from a device, label wipe); write-ups on hold → key-facts, "Tessera app faults"
+- Fill from a device barely works on bare IntelliCenter ids, and gives both heater slots one entity (Tessera app); write-ups on hold → key-facts, "Tessera app faults"
 
 ---
 
