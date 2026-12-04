@@ -213,7 +213,7 @@ name steps through `operation_list`, and the line under the name shows "Heat: <s
 
 | Service | Purpose | Notes |
 |---|---|---|
-| Pentair IntelliCenter (HACS: `joyfulhouse/intellicenter`, domain `intellicenter`) | All pool data and control | Required; local push, no cloud. Entity ids have no common prefix: the person picks them, helped by Fill from a device |
+| Pentair IntelliCenter (HACS: `dwradcliffe/intellicenter`, domain `intellicenter`) | All pool data and control | Required; local push, no cloud. Entity ids have no common prefix: the person picks them, helped by Fill from a device |
 | Tessera app (HA add-on) | Sends entity states, carries out actions, builds firmware | `api: "0.26"`, on the main plugins index |
 
 No `permissions.network`, so there's no `cloud` attribute and no privacy link.

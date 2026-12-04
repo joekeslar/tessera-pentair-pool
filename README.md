@@ -5,7 +5,7 @@ pool and spa on and off, set the heat and choose the heat source, and turn on up
 or the cleaner.
 
 It is made for the **Pentair IntelliCenter** integration from Home Assistant's **Marketplace** (formerly HACS)
-([joyfulhouse/intellicenter](https://github.com/joyfulhouse/intellicenter)). It talks to nothing else.
+([dwradcliffe/intellicenter](https://github.com/dwradcliffe/intellicenter)). It talks to nothing else.
 
 > **Not the ScreenLogic integration.** Home Assistant also has a built-in **Pentair ScreenLogic** integration. It is a
 > different integration with fewer controls, and this plugin has not been tested with it. Use the IntelliCenter
@@ -13,8 +13,9 @@ It is made for the **Pentair IntelliCenter** integration from Home Assistant's *
 
 ## Before you start
 
-Install the **Pentair IntelliCenter** integration from the Marketplace (search it for "Pentair IntelliCenter") and connect it to
-your IntelliCenter. Not the **Pentair ScreenLogic** integration: see above. Afterwards Home Assistant shows entities
+Install the **Pentair IntelliCenter** integration from the Marketplace and connect it to your IntelliCenter. It is not
+in the Marketplace's own list: add `https://github.com/dwradcliffe/intellicenter` as a custom repository of type
+Integration, then install it. Not the **Pentair ScreenLogic** integration: see above. Afterwards Home Assistant shows entities
 like these:
 
 | What | Entity |
@@ -53,26 +54,27 @@ The names come from your IntelliCenter's own names for its bodies and circuits, 
 
 ## Using it
 
-- **The body's card.** Tap a body's temperature to open its card: the pool or the spa full size, with a large dial.
-  The ring is filled up to the set temperature, a small dot marks the water's temperature and a round knob the set
-  temperature. Drag the knob round, or tap the ring, to set the temperature: it is sent when you let go. The card also
-  has − and +, On/Off and the heat source. The ring starts at 40 % of the heater's highest setting (42° on a 104 °F
+- **Pool and Spa** on the tile each show the water temperature, "Set 90°" under it, and an **On/Off** key. When a
+  body is off, its temperature is the last reading and shows grey. While a heater runs for a body, a red flame and
+  **Heating** show under its temperature; nothing shows while it isn't heating.
+- **The dial on the tile.** Where a panel has room (3 x 3 and 4 x 3 on the 7-inch, for example) the temperature sits in
+  a dial that only shows: the ring is filled up to the set temperature, with a round knob there, and a dark bar across
+  the ring marks the water's temperature, with small lines leading up to it. A tile that fills the whole page shows the
+  temperature without a dial, so that its keys answer at once.
+- **The body's card.** Tap a body's temperature, dial or name on the tile to open its card: the pool or the spa full
+  size, with a large dial. Drag the knob round, or tap the ring, to set the temperature: it is sent when you let go. The
+  card also has **−** and **+** (one degree a tap, within the heater's limits; quick taps go to Home Assistant as one
+  change), On/Off and the heat source. The ring starts at 40 % of the heater's highest setting (42° on a 104 °F
   heater); − goes lower.
-- **The dial on the tile.** Where a panel has room (3 x 3 and 4 x 3 on the 7-inch, for example) the tile shows the same
-  dial, smaller and only to look at: a tap on it opens the card. A tile that fills the whole page shows the temperature
-  without a dial, so that its keys answer at once.
-- **Pool and Spa** each show the water temperature, the set temperature and an **On/Off** key. A flame instead of the
-  body's icon means it is heating. When a body is off, its temperature is the last reading and shows grey.
-- **− and +** change the set temperature by one degree, within the heater's limits. Several quick taps go to Home
-  Assistant as one change.
-- **Heat source.** On the 7- and 10-inch screens each body has a key that steps through the integration's heat modes (for
-  example off, Gas Heater, Solar Heater, Solar Pref). On smaller screens there is no room for that key: tap the body's
-  icon or name instead, and the line under it says what was asked for ("Heat: Gas Heater").
+- **Heat source.** On the card, a key steps through the integration's heat modes (for example off, Gas Heater, Solar
+  Heater, Solar Pref). On the smallest screens, where a body is one row, the − and + stay on the row and a tap on the
+  body's icon or name steps the heat source; the line under it says what was asked for ("Heat: Gas Heater"). There a
+  red flame in place of the body's icon means it is heating.
 - **Feature keys** turn their light or switch on and off. Their names are the entities' names, without the words they
   all share ("Backyard Lights" and "Backyard Cleaner" become "Lights" and "Cleaner").
-- **The top line** shows the readings you chose, in order ("Air 78° · Solar 83° · Salt 3350 ppm · Chlorinator 75%"),
-  and a warning while freeze protection is on, when the equipment is unavailable, or when a command didn't get
-  through. On the smaller screens a long line ends in dots: choose fewer readings or shorter labels.
+- **The top line** shows the readings you chose, in order, spread across the tile ("Air 78°", "Solar 83°", "Salt 3350
+  ppm", "Chlorinator 75%"), and a warning while freeze protection is on, when the equipment is unavailable, or when a
+  command didn't get through. A reading with no room left is left out: choose fewer readings or shorter labels.
 
 A key you tap turns pale blue until Home Assistant reports the change. That takes a few seconds with IntelliCenter. If
 nothing comes back within 10 seconds, the key returns to the real state and the top line says **Didn't respond**.

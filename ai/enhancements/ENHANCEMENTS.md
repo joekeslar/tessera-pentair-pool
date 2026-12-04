@@ -28,7 +28,7 @@ same board in your terminal.
 
 | # | Name | Status | Completed | Notes |
 |---|------|--------|-----------|-------|
-| — | example-idea | 💡 Idea | — | One-line reason it matters |
+| — | [intellicenter-coverage](ideas/intellicenter-coverage.md) | 💡 Idea | — | Heaterless bodies show Unavailable, heating per body, owner's body names; gaps against the whole integration |
 
 ## ✅ Complete
 

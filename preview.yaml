@@ -4,7 +4,7 @@
 tiles:
   - tile: pool
     name: Pool and spa
-    sizes: [full, 4x3]
+    sizes: [full, 4x3, 3x3]
     options: { pool_body: water_heater.pool, pool_switch: switch.pool, spa_body: water_heater.spa,
                spa_switch: switch.spa, feature_1: light.lights, feature_2: switch.cleaner,
                feature_3: switch.blower, feature_4: light.spa_light,

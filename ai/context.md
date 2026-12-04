@@ -1,5 +1,5 @@
 # Pentair pool — Current Context
-**Last updated:** 2026-12-02 — Tile + body card works on the real 7" at 3x3; touch loss put down to the 7B boot fault plus redraw delay.
+**Last updated:** 2026-12-03 — Tile redesign built as 0.2.0 (dial only shows, tick + small lines, red Heating, readings spread); not yet on the screen.
 
 > **How to maintain this file — it is a SNAPSHOT, not a log.**
 > Claude reads this at the start of every session, so every line has a recurring cost.
@@ -36,9 +36,9 @@
 
 > Rolling, max ~3. One line each: date — what happened → link to its plan.md. Drop the oldest.
 
+- 2026-12-03 — Design session: integration read, mockup, tile redesign built as 0.2.0 → [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
 - 2026-12-01 — 001 Phase 4: tile + body card (drag dial), readings 1-4; real 7" ok at 3x3 → [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
 - 2026-11-27 — 001 Phase 4: temperature dial, tap the ring to set → [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
-- 2026-11-24 — 001 Phase 4: README, CHANGELOG, store.png → [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
 
 ---
 
@@ -53,6 +53,7 @@
 - Whole page on the 7" (fw 0.69.0): the user judged the redraw delay fixed, but no log shows taps landing there yet
 - 7B touch can be dead after a restart (suspect: GT911 at boot, Tessera issue 257); not this plugin's
 - One `Reset Reason: Other Watchdog` after the 2026-12-01 05:09 restart; cause unknown, watch for another
+- A body without a heater (no `water_heater`) shows "-- Unavailable" → [`ideas/intellicenter-coverage.md`](enhancements/ideas/intellicenter-coverage.md)
 - Repo is private (github.com/joekeslar/tessera-pentair-pool): the app may need it public
 - Two Tessera app faults (Fill from a device, label wipe); write-ups on hold → key-facts, "Tessera app faults"
 
@@ -60,6 +61,7 @@
 
 ## What's Next
 
+- [ ] Try 0.2.0 on the 7" (pressed 3x3 tile with the scale and bar: taps still land?), then a new store.png
 - [ ] 001 Phase 4: log a whole-page test on the 7", test the 10 s timeout and name tap, then push and add the repo URL in the app
 
 ---

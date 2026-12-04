@@ -194,3 +194,17 @@ then on the real screen.
 - The user's conclusion: two causes, the 7B boot fault (touch dead) and the redraw delay (fixed)
 - Stopped at: `store.png` predates the redesign. Next: a logged whole-page test, 10 s timeout, name tap,
   a new store.png, push. Maintainer write-ups stay on hold
+
+### 2026-12-03 — Design session: tile redesign, 0.2.0
+- Read the whole IntelliCenter integration (dwradcliffe); gaps and every design decision in
+  `ai/enhancements/ideas/intellicenter-coverage.md`, mockup in `ai/design/mockup.html`
+- Built 0.2.0: the tile's panel only shows (no − / Set / +, no heat source; "Set 90°" under the temperature; name or
+  dial opens the card). Water's temperature = a bar across the ring (`mark`, a short square-ended `lv_arc`) with
+  small lines up to it (`scale`, one `lv_scale` ROUND_INNER per dial, span cut to the water). Heating = red flame and
+  "Heating" (`Tone::ALERT`) in the dial's opening, nothing otherwise; a row's icon turns into the red flame instead.
+  Readings: one label each, spread edge to edge. Divider now painted (dark theme fix)
+- Bench: waveshare7b `--strict` 0 warnings (3x3 added to preview.yaml); cyd/guition/waveshare43-portrait ok;
+  jc8012p4a1 did not build: the bench venv's ESPHome is older than Tessera main needs (2026.9.1) — run `--setup`
+- Not seen on the bench: the card while heating (the bench's card shows the body unavailable)
+- Stopped at: not committed, not on the screen yet. Next: try 0.2.0 on the 7" (pressed-tile redraw with the scale and
+  bar, the card's dial and heating), a new store.png, push

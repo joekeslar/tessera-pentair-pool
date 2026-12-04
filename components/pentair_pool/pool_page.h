@@ -32,11 +32,17 @@ struct BodyView {
   lv_obj_t *icon = nullptr, *name = nullptr, *temp = nullptr, *sub = nullptr, *set = nullptr;
   Key power, minus, plus, source;
   int nx = 0, ny = 0, nw = 0, nh = 0;   // the icon and name: steps the heat source where there is no source key
-  // The dial round the temperature (panels with room for it): a 270° track filled up to the setpoint, a dot at the
-  // water's temperature, a knob at the setpoint. On the tile it only shows; on the body card a finger drags it.
-  lv_obj_t *ring = nullptr, *dot = nullptr, *knob = nullptr;
+  // The dial round the temperature (panels with room for it): a 270° track filled up to the setpoint, a knob at the
+  // setpoint, a bar across the ring at the water's temperature (`mark`) and small lines inside the ring up to it
+  // (`scale`). On the tile it only shows; on the body card a finger drags it.
+  lv_obj_t *ring = nullptr, *scale = nullptr, *knob = nullptr, *mark = nullptr;
   bool dial = false;
-  int cx = 0, cy = 0, radius = 0, stroke = 0, knob_d = 0, dot_d = 0;   // radius: to the middle of the stroke
+  int cx = 0, cy = 0, radius = 0, stroke = 0, knob_d = 0;   // radius: to the middle of the stroke
+  int mark_half = 1, mark_at = -1, scale_n = -1, scale_span = -1;   // the bar's half width in degrees; what is drawn
+  // "Heating" with its flame (ALERT red) in the dial's opening, or under the temperature: only while it heats.
+  lv_obj_t *heat_icon = nullptr, *heat = nullptr;
+  bool heat_ok = false;   // placed: the panel has room for it (a row says "Heating" on its line instead)
+  bool steps = true;      // [-] Set [+] and the heat source: on the card and in a row; the tile's panel only shows
   bool dragging = false;   // a finger on the card's dial: `drag` is where it stands, not yet sent
   int drag = 0;
   int mx = 0, my = 0, mw = 0, mh = 0;   // the temperature (with its dial): a tap there on the tile opens the card
@@ -64,6 +70,7 @@ class PoolPage : public tessera::Tile {
   void make_body(BodyView &v, uint32_t icon);
   void place_tall(BodyView &v, int x, int y, int w, int h);
   void place_row(BodyView &v, int x, int y, int w, int h);
+  void place_heat(BodyView &v, int cx, int y);
   void paint();
   void paint_body(BodyView &v, const Body &b, const char *name_key);
   void paint_feature(int i);
@@ -75,6 +82,7 @@ class PoolPage : public tessera::Tile {
   void want_set(int body, float value);
   void place_dial(BodyView &v, int x, int y, int w, int h);
   void paint_dial(BodyView &v, const Body &b);
+  void paint_scale(BodyView &v, float temp, float lo, float hi);
   void tap_source(int body);
   void tap_feature(int i);
   void send_set(int body);
@@ -93,7 +101,10 @@ class PoolPage : public tessera::Tile {
 
   lv_obj_t *root_ = nullptr;            // everything but the message, hidden while the message shows
   lv_obj_t *title_ = nullptr, *line_ = nullptr;   // "Choose your pool", "Too many entities chosen"
-  lv_obj_t *air_icon_ = nullptr, *air_ = nullptr, *warn_icon_ = nullptr, *warn_ = nullptr;
+  lv_obj_t *air_icon_ = nullptr, *warn_icon_ = nullptr, *warn_ = nullptr;
+  lv_obj_t *reading_[READINGS] = {};   // the top line's readings, spread from the left edge to the right
+  lv_obj_t *divider_ = nullptr;       // the hairline between two panels
+  int status_h_ = 0;
   BodyView pool_, spa_;
   Key feature_[4];
   Pending p_feature_[4];

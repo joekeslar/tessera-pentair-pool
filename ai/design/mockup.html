@@ -1,0 +1,130 @@
+<h2 class="sr-only">Mockup of the Pentair pool screens on the 7-inch display with the heaterless body, per-body heating and owner's names folded in, and the tile's dial read-only (tap it for the card) with a red Heating flame; pick a pool setup, a screen and light or dark.</h2>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.bar button[aria-pressed=true]{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
+#note{font-size:13px;color:var(--text-secondary);margin:0 0 10px;min-height:1.6em}
+#glass{display:block;width:100%;height:auto;border-radius:12px;border:0.5px solid var(--border-strong)}
+#glass text{font-family:Roboto,sans-serif}
+#glass .go{cursor:pointer}
+</style>
+<div class="bar" id="setups"></div>
+<div class="bar" id="bar"></div>
+<div class="bar" id="marks"></div>
+<p id="note"></p>
+<svg id="glass" viewBox="0 0 1024 600" role="img" aria-label="Screen"></svg>
+<script>
+{
+const I={pool:"M2,15C3.67,14.25 5.33,13.5 7,13.17V5A3,3 0 0,1 10,2C11.31,2 12.42,2.83 12.83,4H10A1,1 0 0,0 9,5V6H14V5A3,3 0 0,1 17,2C18.31,2 19.42,2.83 19.83,4H17A1,1 0 0,0 16,5V14.94C18,14.62 20,13 22,13V15C19.78,15 17.56,17 15.33,17C13.11,17 10.89,15 8.67,15C6.44,15 4.22,16 2,17V15M14,8H9V10H14V8M14,12H9V13C10.67,13.16 12.33,14.31 14,14.79V12M2,19C4.22,18 6.44,17 8.67,17C10.89,17 13.11,19 15.33,19C17.56,19 19.78,17 22,17V19C19.78,19 17.560,21 15.33,21C13.11,21 10.89,19 8.67,19C6.44,19 4.22,20 2,21V19Z",
+tub:"M7 5C8.11 5 9 5.9 9 7S8.11 9 7 9 5 8.11 5 7 5.9 5 7 5M20 13V4.83C20 3.27 18.73 2 17.17 2C16.42 2 15.7 2.3 15.17 2.83L13.92 4.08C13.76 4.03 13.59 4 13.41 4C13 4 12.64 4.12 12.33 4.32L15.09 7.08C15.29 6.77 15.41 6.4 15.41 6C15.41 5.82 15.38 5.66 15.34 5.5L16.59 4.24C16.74 4.09 16.95 4 17.17 4C17.63 4 18 4.37 18 4.83V13H11.15C10.85 12.79 10.58 12.55 10.33 12.28L8.93 10.73C8.74 10.5 8.5 10.35 8.24 10.23C7.93 10.08 7.59 10 7.24 10C6 10 5 11 5 12.25V13H2V19C2 20.1 2.9 21 4 21C4 21.55 4.45 22 5 22H19C19.55 22 20 21.55 20 21C21.1 21 22 20.1 22 19V13H20Z",
+fire:"M17.66 11.2C17.43 10.9 17.15 10.64 16.89 10.38C16.22 9.78 15.46 9.35 14.82 8.72C13.33 7.26 13 4.85 13.95 3C13 3.23 12.17 3.75 11.46 4.32C8.87 6.4 7.85 10.07 9.07 13.22C9.11 13.32 9.15 13.42 9.15 13.550C9.15 13.77 9 13.97 8.8 14.05C8.57 14.15 8.33 14.09 8.14 13.93C8.08 13.88 8.04 13.83 8 13.76C6.87 12.33 6.69 10.28 7.45 8.64C5.78 10 4.87 12.3 5 14.47C5.06 14.97 5.12 15.47 5.29 15.97C5.43 16.57 5.7 17.17 6 17.7C7.08 19.43 8.95 20.67 10.96 20.92C13.1 21.19 15.39 20.8 17.03 19.32C18.86 17.66 19.5 15 18.56 12.72L18.43 12.46C18.22 12 17.66 11.2 17.66 11.2M14.5 17.5C14.22 17.74 13.76 18 13.4 18.1C12.28 18.5 11.16 17.94 10.5 17.28C11.690 17 12.4 16.12 12.61 15.23C12.78 14.43 12.46 13.77 12.33 13C12.21 12.26 12.23 11.63 12.5 10.94C12.69 11.32 12.89 11.7 13.13 12C13.9 13 15.11 13.44 15.37 14.8C15.41 14.94 15.43 15.08 15.43 15.23C15.46 16.05 15.1 16.95 14.5 17.5H14.5Z",
+bulb:"M12,2A7,7 0 0,0 5,9C5,11.38 6.19,13.47 8,14.74V17A1,1 0 0,0 9,18H15A1,1 0 0,0 16,17V14.74C17.81,13.47 19,11.38 19,9A7,7 0 0,0 12,2M9,21A1,1 0 0,0 10,22H14A1,1 0 0,0 15,21V20H9V21Z",
+vac:"M12,2C14.65,2 17.19,3.06 19.07,4.93L17.65,6.35C16.15,4.85 14.12,4 12,4C9.88,4 7.84,4.84 6.35,6.35L4.93,4.93C6.81,3.06 9.35,2 12,2M3.66,6.5L5.11,7.94C4.39,9.17 4,10.57 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,10.57 19.61,9.17 18.88,7.94L20.34,6.5C21.42,8.12 22,10.04 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12C2,10.04 2.58,8.12 3.66,6.5M12,6A6,6 0 0,1 18,12C18,13.59 17.37,15.12 16.24,16.24L14.83,14.830C14.08,15.58 13.06,16 12,16C10.94,16 9.92,15.58 9.17,14.83L7.76,16.24C6.63,15.12 6,13.59 6,12A6,6 0 0,1 12,6M12,8A1,1 0 0,0 11,9A1,1 0 0,0 12,10A1,1 0 0,0 13,9A1,1 0 0,0 12,8Z",
+power:"M16.56,5.44L15.11,6.89C16.84,7.94 18,9.83 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12C6,9.83 7.16,7.94 8.88,6.88L7.44,5.44C5.36,6.88 4,9.28 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,9.28 18.64,6.88 16.56,5.44M13,3H11V13H13",
+minus:"M19,13H5V11H19V13Z",plus:"M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z",
+thermo:"M15 13V5A3 3 0 0 0 9 5V13A5 5 0 1 0 15 13M12 4A1 1 0 0 1 13 5V8H11V5A1 1 0 0 1 12 4Z",
+back:"M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z",
+left:"M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z",right:"M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z",
+alert:"M13,13H11V7H13M13,17H11V15H13M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"};
+const L={bg:'#e7e7e7',card:'#fff',track:'#f1f1f1',acc:'#009fe3',ink:'#1b1b1b',mut:'#616161',tint:'#d5eefc',setc:'#0b6e99',dot:'#b4b4b4',back:'#eee',line:'#ddd',edge:'#ddd',alert:'#f44336'};
+const D={bg:'#000',card:'#1a1a1a',track:'#2a2a2a',acc:'#0a93d2',ink:'#dadada',mut:'#999',tint:'#12384a',setc:'#6ccbf5',dot:'#333',back:'#2a2a2a',line:'#333',edge:'#292929',alert:'#f44336'};
+const SET={
+ today:{label:'Your pool today',note:'As it is now, with the fixes: the spa heats, the pool is off. Names come from the entities ("Pool", "Spa").',
+  b:[{n:'Pool',g:'pool',on:0,t:69,set:90,src:'Solar Pref',st:'off'},{n:'Spa',g:'tub',on:1,t:96,set:101,src:'Gas Heater',st:'on'}]},
+ both:{label:'Both running',note:'Fix 2: heating is read per body. The spa heats; the pool runs with heat set but idle. Before the fix both said "Heating".',
+  b:[{n:'Pool',g:'pool',on:1,t:84,set:82,src:'Solar Pref',st:'idle'},{n:'Spa',g:'tub',on:1,t:96,set:101,src:'Gas Heater',st:'on'}]},
+ noheat:{label:'Pool without heater',note:'Fix 1: no water_heater for the pool. Its temperature comes from sensor.pool_last_temp; Set and the heat source give way to "No heater". Before the fix: "-- Unavailable" in red.',
+  b:[{n:'Pool',g:'pool',on:1,t:78,nh:1},{n:'Spa',g:'tub',on:1,t:96,set:101,src:'Gas Heater',st:'on'}]},
+ named:{label:"Owner's names",note:'Fix 3: the panels and cards take the bodies’ own names, without the controller’s. A long name is cut with an ellipsis.',
+  b:[{n:'Lap Pool',g:'pool',on:1,t:80,set:82,src:'Heat Pump',st:'on'},{n:'Hot Tub and Grotto',g:'tub',on:0,t:71,set:102,src:'Gas Heater',st:'off'}]}};
+const SCR={t33:'3x3 tile',t43:'4x3 tile',full:'Whole page',c0:'First card',c1:'Second card'};
+let C=L,cur='t33',from='t33',su='today';
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const T=(x,y,s,t,c=C.ink,a='middle',w=400)=>`<text x="${x}" y="${y}" font-size="${s}" fill="${c}" text-anchor="${a}" font-weight="${w}">${esc(t)}</text>`;
+const R=(x,y,w,h,f,r=12,e='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${e}/>`;
+const G=(n,cx,cy,c=C.ink,s=26)=>`<path d="${I[n]}" fill="${c}" transform="translate(${cx-s/2} ${cy-s/2}) scale(${s/24})"/>`;
+const fit=(t,px,size)=>{const w=size*0.56;const n=Math.floor(px/w);return t.length<=n?t:t.slice(0,Math.max(1,n-1)).trimEnd()+'…'};
+const key=(x,y,w,t,ic,look='off')=>{const f=look=='on'?C.acc:C.track,c=look=='on'?'#fff':look=='dead'?C.mut:C.ink;
+ return R(x,y,w,61,f)+(ic?G(ic,x+(t?21:29.5),y+30.5,c):'')+(t?T(x+(ic?(w+30)/2:w/2),y+38,21,t,c):'')};
+const steps=(x,y,b,w,showSrc)=>b.nh?T(x+(showSrc?(229+w)/2:108),y+38,18,'No heater',C.mut):
+ key(x,y,61,'','minus')+T(x+108,y+38,21,'Set '+b.set+'°')+key(x+156,y,61,'','plus')+(showSrc?key(x+229,y,w,b.src,'fire'):'');
+const sub=b=>b.st=='on'?['Heating',C.alert]:!b.on?['Off · last reading',C.mut]:b.st=='idle'?['Heat idle',C.mut]:['Running',C.mut];
+const icon=b=>b.g;
+// The dial: 270° from the lower left round to the lower right, over 42..104 °F.
+const pt=(v,cx,cy,r)=>{const a=(135+(Math.min(104,Math.max(42,v))-42)/62*270)*Math.PI/180;return[cx+r*Math.cos(a),cy+r*Math.sin(a)]};
+const arc=(v,c,cx,cy,r,sw)=>{const p=pt(42,cx,cy,r),q=pt(v,cx,cy,r);return`<path d="M${p} A${r} ${r} 0 ${(Math.min(104,v)-42)/62*270>180?1:0} 1 ${q}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round"/>`};
+// An arc from a to b (°F) on the ring.
+const span=(a,b,c,cx,cy,r,sw)=>{if(b<=a)return'';const p=pt(a,cx,cy,r),q=pt(b,cx,cy,r);return`<path d="M${p} A${r} ${r} 0 ${(Math.min(104,b)-Math.max(42,a))/62*270>180?1:0} 1 ${q}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round"/>`};
+// How the water's temperature is marked on the ring (MK): the small dot of today, or one of three bolder ways.
+const MKS={dot:'Dot (today)',tick:'Tick',scale:'Tick + small lines',halo:'Large dot',fill:'Fill to water'};
+let MK='scale';
+const dial=(d,cx,cy,r,sw,kr)=>{const f=d.on?C.acc:C.mut,k=pt(d.set,cx,cy,r),p=pt(d.t,cx,cy,r);
+ const knob=`<circle cx="${k[0]}" cy="${k[1]}" r="${kr}" fill="#fff" stroke="${f}" stroke-width="2"/>`;
+ if(MK=='fill'){ // solid up to the water, tint from the water to the setpoint (what is still to heat), then the knob
+  const lo=Math.min(d.t,d.set),hi=Math.max(d.t,d.set),tint=d.on?C.tint:C.dot;
+  return arc(104,C.track,cx,cy,r,sw)+span(42,lo,f,cx,cy,r,sw)+span(lo,hi,d.t<d.set?tint:f,cx,cy,r,sw)+knob}
+ let m;
+ if(MK=='dot')m=`<circle cx="${p[0]}" cy="${p[1]}" r="${Math.max(4,kr*0.37)}" fill="${C.ink}"/>`;
+ else if(MK=='halo')m=`<circle cx="${p[0]}" cy="${p[1]}" r="${sw*0.78}" fill="${C.ink}" stroke="${C.card}" stroke-width="3"/>`;
+ else{if(MK=='scale'){ // small lines inside the ring, every 2 °F from the start up to the water's tick
+   const ri=r-sw/2-3,len=Math.max(5,sw*0.5);m='';
+   for(let v=42;v<d.t-1;v+=2){const a=pt(v,cx,cy,ri),b=pt(v,cx,cy,ri-len);m+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${C.mut}" stroke-width="${sw>15?2.5:2}" stroke-linecap="round"/>`}}
+  else m='';
+  const a=pt(d.t,cx,cy,r-sw*1.05),b=pt(d.t,cx,cy,r+sw*1.05);
+  m+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${C.card}" stroke-width="${sw*0.55+4}" stroke-linecap="round"/><line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${C.ink}" stroke-width="${sw*0.55}" stroke-linecap="round"/>`}
+ return arc(104,C.track,cx,cy,r,sw)+arc(d.set,f,cx,cy,r,sw)+knob+m};
+// "Heating" with a red flame (Tone::ALERT), only while a heater fires for this body; nothing otherwise.
+const heating=(d,cx,y,s)=>d.st!='on'?'':G('fire',cx-s*2.2,y-s*0.36,C.alert,s*1.35)+T(cx+s*0.75,y,s,'Heating',C.alert,'middle',500);
+const home=(n,body)=>R(0,0,1024,600,C.bg,0)+R(16,16,9,8,'#ffc400',2)+R(26,16,8,11,'#009fe3',2)+R(16,25,11,9,'#9b5fc0',2)+R(29,28,5,6,'#3db35a',2)+T(49,34,27,'Home',C.ink,'start',500)+T(1008,32,21,'12:42',C.mut,'end')+body+G('left',21,576)+G('right',1003,576)+[...Array(8)].map((_,i)=>`<circle cx="${449+i*18}" cy="576" r="4" fill="${i==n?C.ink:C.dot}"/>`).join('');
+// The readings (up to four) spread across the header: the first at the left edge, the last at the right, even gaps
+// between. Each is one label in MUTED, name and value together; the air keeps its thermometer.
+const RD=[['Air','72°','thermo'],['Solar','91°'],['Salt','3350 ppm'],['Chlorinator','75%']];
+const readings=(l,r,y)=>{const w=RD.map(([n,v,ic])=>(ic?24:0)+(n.length+1+v.length)*16*0.53);
+ const gap=RD.length>1?(r-l-w.reduce((a,b)=>a+b,0))/(RD.length-1):0;let x=l,o='';
+ RD.forEach(([n,v,ic],i)=>{let t=x;if(ic){o+=G(ic,t+11,y-5,C.mut,22);t+=24}
+  o+=T(t,y,16,n+' '+v,C.mut,'start');x+=w[i]+gap});
+ return o};
+function tile(k){
+ const B=SET[su].b,s3=k=='t33',big=k=='full',W=s3?740:991,H=big?499:371,mid=s3?386:512,y2=big?406:278,pw=s3?109:117,cw=s3?346:471;
+ const fs=big?64:44,fw=big?400:500,step=s3?181:244,kw=s3?169:232,top=175,bot=y2+61,cy=(top+bot)/2,r=(bot-top)/2-9,sw=big?18:12;
+ const F=[['Lights','bulb','on'],['Cleaner','vac'],['Blower','power'],['Spa Light','bulb','on']];
+ let b=R(16.5,53.5,W,H,C.card,22,`stroke="${C.edge}"`)+readings(29,16.5+W-14,84)+R(mid,104,1,bot-104,C.line,0);
+ B.forEach((d,i)=>{const x=i?mid+12:29,cx=x+cw/2,px=i?(s3?635:878):x+cw-pw,tc=d.on?C.ink:C.mut;
+  b+=G(icon(d),x+13,134)+T(x+32,141,18,fit(d.n,px-x-44,18),C.ink,'start',700)+key(px,104,pw,d.on?'On':'Off','',d.on?'on':'off');
+  b+=d.nh?T(cx,cy+fs*0.3,fs,d.t+'°',tc,'middle',fw)+T(cx,cy+fs*0.3+30,16,'No heater',C.mut)
+   :dial(d,cx,cy,r,sw,big?13:8)+T(cx,cy+fs*0.3,fs,d.t+'°',tc,'middle',fw)+T(cx,cy+fs*0.3+(big?32:22),big?18:14,'Set '+d.set+'°',C.mut)+heating(d,cx,cy+r+(big?6:2),big?20:15);
+  b+=`<rect class="go" data-go="c${i}" x="${x}" y="${top}" width="${cw}" height="${bot-top}" fill="transparent"/>`});
+ b+=F.map((f,i)=>key(29+i*step,y2+73,kw,f[0],f[1],f[2])).join('');
+ return home({t33:0,t43:1,full:2}[k],b);
+}
+function card(i){
+ const d=SET[su].b[i],[st,sc]=sub(d);
+ let s=R(0,0,1024,600,C.bg,0)+`<g class="go" data-go="back"><circle cx="46" cy="46" r="30" fill="${C.back}"/>${G('back',46,46)}</g>`+T(512,56,27,fit(d.n,700,27),C.ink,'middle',500)
+  +G(icon(d),175,156)+T(194,163,18,fit(d.n,470,18),C.ink,'start',700)+key(687,126,175,d.on?'On':'Off','',d.on?'on':'off');
+ if(d.nh)return s+T(512,350,96,d.t+'°',d.on?C.ink:C.mut)+T(512,392,18,st,sc)+T(512,555,18,'No heater',C.mut);
+ s+=dial(d,512,353,138,22,15);
+ return s+T(512,367,64,d.t+'°',d.on?C.ink:C.mut)+(d.st=='on'?heating(d,512,398,16):T(512,396,16,st,sc))+steps(162,519,d,471,true);
+}
+const glass=document.getElementById('glass'),bar=document.getElementById('bar'),sb=document.getElementById('setups'),note=document.getElementById('note');
+const isTile=k=>k[0]=='t'||k=='full';
+function draw(){
+ glass.innerHTML=isTile(cur)?tile(cur):card(+cur[1]);
+ glass.setAttribute('aria-label',SET[su].label+', '+SCR[cur]);
+ note.textContent=SET[su].note;
+ sb.querySelectorAll('[data-u]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.u==su));
+ bar.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s==cur));
+ bar.querySelector('#th').textContent=C==L?'Show dark':'Show light';
+ mk.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==MK));
+}
+sb.innerHTML=Object.entries(SET).map(([k,v])=>`<button data-u="${k}">${v.label}</button>`).join('');
+bar.innerHTML=Object.entries(SCR).map(([k,v])=>`<button data-s="${k}">${v}</button>`).join('')+'<button id="th"></button>';
+sb.onclick=e=>{const b=e.target.closest('button');if(b){su=b.dataset.u;draw()}};
+bar.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='th')C=C==L?D:L;else{cur=b.dataset.s;if(isTile(cur))from=cur}draw()};
+const mk=document.getElementById('marks');
+mk.innerHTML='<span style="font-size:13px;align-self:center">Water temperature on the dial:</span>'+Object.entries(MKS).map(([k,v])=>`<button data-m="${k}">${v}</button>`).join('');
+mk.onclick=e=>{const b=e.target.closest('button');if(b){MK=b.dataset.m;draw()}};
+glass.onclick=e=>{const g=e.target.closest('[data-go]');if(!g)return;cur=g.dataset.go=='back'?from:g.dataset.go;draw()};
+const h=location.hash.slice(1).split('-');if(SET[h[0]])su=h[0];if(SCR[h[1]])cur=h[1];if(h[2])C=D;
+draw();
+}
+</script>

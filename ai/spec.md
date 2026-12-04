@@ -21,7 +21,7 @@ the screen by the back door.
 ## 2. User Personas
 
 **Primary user:** A homeowner with a Pentair IntelliCenter pool, usually with a spa, who already runs Home Assistant
-with the **Pentair IntelliCenter** integration (HACS, `joyfulhouse/intellicenter`) and has a Tessera screen near the
+with the **Pentair IntelliCenter** integration (HACS, `dwradcliffe/intellicenter`) and has a Tessera screen near the
 pool or in the kitchen. Today they open the Pentair app or an HA dashboard on their phone to warm the spa, check the
 water temperature or turn the lights on for the evening.
 

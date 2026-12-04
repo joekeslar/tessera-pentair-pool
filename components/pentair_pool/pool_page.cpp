@@ -141,7 +141,15 @@ static int dial_angle(float v, float lo, float hi) {
   return DIAL_FROM + static_cast<int>(std::lround(part * DIAL_SPAN));
 }
 
-// A round mark on the ring (the dot, the knob), centred on its angle.
+// Place a part only where it moves to: lv_obj_set_pos/size set a style each time, and each set redraws the part.
+static void move(lv_obj_t *o, int x, int y, int w, int h) {
+  if (lv_obj_get_style_x(o, LV_PART_MAIN) == x && lv_obj_get_style_y(o, LV_PART_MAIN) == y &&
+      lv_obj_get_style_width(o, LV_PART_MAIN) == std::max(w, 1) && lv_obj_get_style_height(o, LV_PART_MAIN) == std::max(h, 1))
+    return;
+  place(o, x, y, w, h);
+}
+
+// A round mark on the ring (the knob), centred on its angle.
 static void place_mark(lv_obj_t *o, const BodyView &v, int angle, int size) {
   const float a = angle * 3.14159265f / 180;
   const int x = v.cx + static_cast<int>(std::lround(v.radius * std::cos(a)));
@@ -195,7 +203,10 @@ void PoolPage::build(lv_obj_t *parent, int width, int height) {
   place(root_, 0, 0, width, height);
 
   air_icon_ = ui::label(root_, Font::ICON_SMALL, theme::MUTED);
-  air_ = ui::label(root_, Font::BODY, theme::MUTED);
+  for (lv_obj_t *&r : reading_) {
+    r = ui::label(root_, Font::BODY, theme::MUTED);
+    show(r, false);
+  }
   warn_icon_ = ui::label(root_, Font::ICON_SMALL, theme::MUTED);
   warn_ = ui::label(root_, Font::BODY, theme::MUTED);
   align(warn_, LV_TEXT_ALIGN_RIGHT);
@@ -227,13 +238,31 @@ void PoolPage::make_body(BodyView &v, uint32_t icon) {
   lv_obj_set_style_arc_rounded(v.ring, true, LV_PART_MAIN);
   lv_obj_set_style_arc_rounded(v.ring, true, LV_PART_INDICATOR);
   lv_arc_set_bg_angles(v.ring, DIAL_FROM, (DIAL_FROM + DIAL_SPAN) % 360);
-  v.dot = ui::block(root_, theme::INK);
+  // The small lines just inside the ring, from its start up to the water's temperature: one LVGL scale, its own ticks
+  // (no main line, no labels), its angle span cut to end at the water.
+#if LV_USE_SCALE
+  v.scale = lv_scale_create(root_);
+  lv_obj_remove_style_all(v.scale);
+  lv_obj_clear_flag(v.scale, LV_OBJ_FLAG_CLICKABLE);
+  lv_scale_set_mode(v.scale, LV_SCALE_MODE_ROUND_INNER);
+  lv_scale_set_label_show(v.scale, false);
+  lv_scale_set_rotation(v.scale, DIAL_FROM);
+  lv_scale_set_major_tick_every(v.scale, 1000);   // all ticks alike: the first is "major", styled as the rest
+  lv_obj_set_style_arc_opa(v.scale, LV_OPA_TRANSP, LV_PART_MAIN);
+  lv_obj_set_style_arc_width(v.scale, 0, LV_PART_MAIN);
+#endif
   v.knob = ui::block(root_, theme::KNOB);
-  for (lv_obj_t *o : {v.dot, v.knob}) {
-    lv_obj_clear_flag(o, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_set_style_radius(o, LV_RADIUS_CIRCLE, 0);
-  }
-  for (lv_obj_t *o : {v.ring, v.dot, v.knob}) show(o, false);
+  lv_obj_clear_flag(v.knob, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_style_radius(v.knob, LV_RADIUS_CIRCLE, 0);
+  // The water's temperature: a short bar across the ring, over the knob. An arc a few degrees long and about twice
+  // as wide as the ring, square-ended.
+  v.mark = lv_arc_create(root_);
+  lv_obj_remove_style_all(v.mark);
+  lv_obj_clear_flag(v.mark, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_style_arc_opa(v.mark, LV_OPA_COVER, LV_PART_MAIN);
+  lv_obj_set_style_arc_opa(v.mark, LV_OPA_TRANSP, LV_PART_INDICATOR);
+  lv_obj_set_style_arc_rounded(v.mark, false, LV_PART_MAIN);
+  for (lv_obj_t *o : {v.ring, v.scale, v.knob, v.mark}) show(o, false);
 #endif
   v.icon = ui::label(root_, Font::ICON_SMALL, theme::INK);
   ui::set_text(v.icon, ui::icon(icon));
@@ -249,14 +278,21 @@ void PoolPage::make_body(BodyView &v, uint32_t icon) {
   ui::set_text(v.minus.icon, ui::icon(ICON_MINUS));
   ui::set_text(v.plus.icon, ui::icon(ICON_PLUS));
   ui::set_text(v.source.icon, ui::icon(ICON_FIRE));
+  v.heat_icon = ui::label(root_, Font::ICON_SMALL, theme::MUTED);
+  v.heat = ui::label(root_, Font::BODY, theme::MUTED);
+  ui::set_text(v.heat_icon, ui::icon(ICON_FIRE));
+  ui::set_text(v.heat, plugin_->text("heating"));
+  show(v.heat_icon, false);
+  show(v.heat, false);
 }
 
 // A body nobody chose: none of its parts is placed, so none may show.
 static void hide_body(BodyView &v) {
   for (lv_obj_t *o : {v.icon, v.name, v.temp, v.sub, v.set, v.power.bg, v.minus.bg, v.plus.bg, v.source.bg, v.ring,
-                      v.dot, v.knob})
+                      v.scale, v.knob, v.mark, v.heat_icon, v.heat})
     show(o, false);
   v.dial = false;
+  v.heat_ok = false;
 }
 
 void PoolPage::layout(int w, int h) {
@@ -278,7 +314,7 @@ void PoolPage::layout(int w, int h) {
   const int iw = lh(Font::ICON_SMALL) + ui::px(4);
   place(air_icon_, 0, (sh - lh(Font::ICON_SMALL)) / 2, iw, lh(Font::ICON_SMALL));
   status_w_ = w;
-  place(air_, iw + ui::px(2), (sh - lh(Font::BODY)) / 2, w / 2 - iw, lh(Font::BODY));
+  status_h_ = sh;   // the readings are placed as they are painted: where each goes depends on the words
   place(warn_, w / 2, (sh - lh(Font::BODY)) / 2, w / 2 - iw - ui::px(2), lh(Font::BODY));
   place(warn_icon_, w - iw, (sh - lh(Font::ICON_SMALL)) / 2, iw, lh(Font::ICON_SMALL));
 
@@ -314,14 +350,14 @@ void PoolPage::layout(int w, int h) {
   }
   const int half_w = (w - 2 * gap_) / 2, half_h = (area_h - gap_) / 2;
   if (area_h >= tall_h && half_w >= tall_w) {
-    // A hairline between the two panels.
-    lv_obj_t *divider = ui::block(root_, theme::LINE);
-    place(divider, half_w + gap_, top, std::max(1, ui::px(1)), area_h);
+    // A hairline between the two panels (its colour painted, so it follows the theme).
+    divider_ = ui::block(root_, theme::LINE);
+    place(divider_, half_w + gap_, top, std::max(1, ui::px(1)), area_h);
     place_tall(*views[0], 0, top, half_w, area_h);
     place_tall(*views[1], half_w + 2 * gap_, top, w - half_w - 2 * gap_, area_h);
   } else if (half_h >= tall_h && w >= tall_w) {
-    lv_obj_t *divider = ui::block(root_, theme::LINE);
-    place(divider, 0, top + half_h + gap_ / 2, w, std::max(1, ui::px(1)));
+    divider_ = ui::block(root_, theme::LINE);
+    place(divider_, 0, top + half_h + gap_ / 2, w, std::max(1, ui::px(1)));
     place_tall(*views[0], 0, top, w, half_h);
     place_tall(*views[1], 0, top + half_h + gap_, w, area_h - half_h - gap_);
   } else {
@@ -330,32 +366,43 @@ void PoolPage::layout(int w, int h) {
   }
 }
 
-// The panel: name and on/off key on top, the water's temperature large, the setpoint and heat source at the bottom.
+// The panel: name and on/off key on top, the water's temperature large. On the card (and nowhere else) the setpoint and
+// heat source keys at the bottom; the tile's panel only shows, and a tap on it opens the card.
 void PoolPage::place_tall(BodyView &v, int x, int y, int w, int h) {
   v.tall = true;
+  v.steps = card_body_ >= 0;
+  v.heat_ok = false;
   const int iw = lh(Font::ICON_SMALL) + ui::px(6), pw = std::max(ui::mm(16), w / 4);
   place(v.icon, x, y + (key_h_ - lh(Font::ICON_SMALL)) / 2, iw, lh(Font::ICON_SMALL));
   place(v.name, x + iw, y + (key_h_ - lh(Font::TITLE)) / 2, w - iw - pw - gap_, lh(Font::TITLE));
   v.nx = x, v.ny = y, v.nw = w - pw - gap_, v.nh = key_h_;
   place_key(v.power, x + w - pw, y, pw, key_h_, key_font_);
 
-  // The temperature and its line in the middle of the room between the top row and the keys: inside the dial where
-  // there is room for one.
-  const int room = h - 2 * key_h_ - 2 * gap_;
+  // The temperature and its line in the middle of the room under the top row (above the keys on the card): inside the
+  // dial where there is room for one.
+  const int room = h - key_h_ - gap_ - (v.steps ? key_h_ + gap_ : 0);
   v.mx = x, v.my = y + key_h_ + gap_, v.mw = w, v.mh = room;
   place_dial(v, x, y + key_h_ + gap_, w, room);
   if (!v.dial) {
+    const int hh = std::max(lh(Font::ICON_SMALL), lh(Font::BODY));
     const Font big = lh(Font::DIGITS) + lh(Font::BODY) <= room ? Font::DIGITS : Font::VALUE;
     ui::set_font(v.temp, big);
-    const int ty = y + key_h_ + gap_ + std::max(0, (room - lh(big) - lh(Font::BODY)) / 2);
+    const bool heat_room = room >= lh(big) + lh(Font::BODY) + hh;
+    const int ty = y + key_h_ + gap_ + std::max(0, (room - lh(big) - lh(Font::BODY) - (heat_room ? hh : 0)) / 2);
     place(v.temp, x, ty, w, lh(big));
     place(v.sub, x, ty + lh(big), w, lh(Font::BODY));
     align(v.temp, LV_TEXT_ALIGN_CENTER);   // in the middle of the panel, where the dial would stand
     align(v.sub, LV_TEXT_ALIGN_CENTER);
-    // Without room for the line, the flame icon and the On key still say how the body is.
+    // Without room for the line, the On key still says how the body is.
     show(v.sub, room >= lh(big) + lh(Font::BODY));
+    if (heat_room) place_heat(v, x + w / 2, ty + lh(big) + lh(Font::BODY));
   }
 
+  if (!v.steps) {
+    for (lv_obj_t *o : {v.minus.bg, v.plus.bg, v.set, v.source.bg}) show(o, false);
+    v.source.w = 0;
+    return;
+  }
   // Bottom row: [-] Set 90° [+]  [heat source]
   const int by = y + h - key_h_;
   const int set_w = std::max(ui::mm(14), ui::text_width(tessera::fill(plugin_->text("set"), "t", "100°"), key_font_) +
@@ -369,8 +416,19 @@ void PoolPage::place_tall(BodyView &v, int x, int y, int w, int h) {
   else show(v.source.bg, false);
 }
 
-// The dial in the room (x, y, w, h) of a panel, as large as the room allows, with the temperature and its line inside.
-// No dial where the temperature would not fit inside the ring: the panel then shows the temperature alone.
+// "Heating" and its flame, centred on cx with its top at y.
+void PoolPage::place_heat(BodyView &v, int cx, int y) {
+  const int ih = lh(Font::ICON_SMALL), th = lh(Font::BODY), hh = std::max(ih, th);
+  const int iw = ih + ui::px(2), tw = ui::text_width(plugin_->text("heating"), Font::BODY) + ui::px(2);
+  const int left = cx - (iw + tw) / 2;
+  place(v.heat_icon, left, y + (hh - ih) / 2, iw, ih);
+  place(v.heat, left + iw, y + (hh - th) / 2, tw, th);
+  v.heat_ok = true;
+}
+
+// The dial in the room (x, y, w, h) of a panel, as large as the room allows, with the temperature and its line inside
+// and "Heating" in the opening at the bottom. No dial where the temperature would not fit inside the ring: the panel
+// then shows the temperature alone.
 void PoolPage::place_dial(BodyView &v, int x, int y, int w, int h) {
   v.dial = false;
   // On the tile at most 26 mm across, and none on a whole-page tile: pressed, the tile is drawn again whole, and with a
@@ -385,7 +443,7 @@ void PoolPage::place_dial(BodyView &v, int x, int y, int w, int h) {
   };
   const Font big = fits(Font::DIGITS) ? Font::DIGITS : Font::VALUE;
   if (!v.ring || !fits(big)) {
-    for (lv_obj_t *o : {v.ring, v.dot, v.knob}) show(o, false);
+    for (lv_obj_t *o : {v.ring, v.scale, v.knob, v.mark}) show(o, false);
     return;
   }
   v.dial = true;
@@ -397,7 +455,24 @@ void PoolPage::place_dial(BodyView &v, int x, int y, int w, int h) {
   lv_obj_set_style_arc_width(v.ring, stroke, LV_PART_MAIN);
   lv_obj_set_style_arc_width(v.ring, stroke, LV_PART_INDICATOR);
   v.knob_d = knob;
-  v.dot_d = std::max(ui::px(4), stroke / 2);
+
+  // The small lines: a little inside the ring, half the ring's width long.
+  if (v.scale) {
+    const int sd = 2 * (v.radius - stroke / 2 - ui::px(3)), len = std::max(ui::px(5), stroke / 2);
+    place(v.scale, v.cx - sd / 2, v.cy - sd / 2, sd, sd);
+    for (lv_part_t part : {LV_PART_ITEMS, LV_PART_INDICATOR}) {
+      lv_obj_set_style_length(v.scale, len, part);
+      lv_obj_set_style_line_width(v.scale, std::max(1, ui::px(2)), part);
+    }
+    v.scale_n = v.scale_span = -1;   // drawn again by paint
+  }
+  // The water's bar: across the ring, about twice its width, as thick as half the ring.
+  const int bar = stroke * 2 + ui::px(2), md = 2 * v.radius + bar;
+  place(v.mark, v.cx - md / 2, v.cy - md / 2, md, md);
+  lv_obj_set_style_arc_width(v.mark, bar, LV_PART_MAIN);
+  const float thick = std::max(ui::px(4), stroke * 55 / 100);
+  v.mark_half = std::max(1, static_cast<int>(std::lround(thick / 2 / v.radius * 180 / 3.14159265f)));
+  v.mark_at = -1;
 
   ui::set_font(v.temp, big);
   align(v.temp, LV_TEXT_ALIGN_CENTER);
@@ -407,6 +482,10 @@ void PoolPage::place_dial(BodyView &v, int x, int y, int w, int h) {
   place(v.temp, v.cx - tw / 2, ty, tw, lh(big));
   place(v.sub, v.cx - tw / 2, ty + lh(big), tw, lh(Font::BODY));
   show(v.sub, true);
+  // "Heating": its top where the ring's two ends are, below the words, inside the room.
+  const int hh = std::max(lh(Font::ICON_SMALL), lh(Font::BODY));
+  const int hy = std::max(ty + lh(big) + lh(Font::BODY), v.cy + v.radius * 707 / 1000);
+  place_heat(v, v.cx, std::min(hy, y + h - hh));
 }
 
 // One row: icon and name with the state under it, the temperature, then [-] Set [+] and the on/off key at the right.
@@ -414,7 +493,9 @@ void PoolPage::place_dial(BodyView &v, int x, int y, int w, int h) {
 void PoolPage::place_row(BodyView &v, int x, int y, int w, int h) {
   v.tall = false;
   v.dial = false;
-  for (lv_obj_t *o : {v.ring, v.dot, v.knob}) show(o, false);
+  v.steps = true;
+  v.heat_ok = false;   // a row says "Heating" on its line
+  for (lv_obj_t *o : {v.ring, v.scale, v.knob, v.mark, v.heat_icon, v.heat}) show(o, false);
   show(v.source.bg, false);
   const int kh = std::min(key_h_, h), ky = y + (h - kh) / 2;
   const int pw = std::max({ui::mm(large_ ? 12 : 8), ui::text_width(plugin_->text("off"), key_font_) + ui::px(12),
@@ -493,6 +574,7 @@ void PoolPage::paint() {
     return;
   }
   paint_status();
+  if (divider_) ui::set_fill(divider_, Tone::NORMAL, theme::LINE);
   if (pool_.shown) paint_body(pool_, model_.pool, "pool");
   if (spa_.shown) paint_body(spa_, model_.spa, "spa");
   if (card_body_ < 0)   // the card has no feature keys
@@ -500,24 +582,6 @@ void PoolPage::paint() {
 }
 
 void PoolPage::paint_status() {
-  // The readings on the left, in the order of Reading 1 to 4: the person's label or the entity's name, then the value
-  // in the entity's unit (the water's temperature is in the panels).
-  std::string temps;
-  for (int i = 0; i < READINGS; ++i) {
-    const Reading &r = model_.reading[i];
-    if (r.avail == Avail::MISSING) continue;
-    if (!temps.empty()) temps += " · ";
-    const char *label = *model_.ids.label[i] ? model_.ids.label[i] : r.name;
-    const std::string value = r.avail == Avail::OK ? reading_value(r.value, r.unit) : std::string("--");
-    temps += *label ? tessera::fill(tessera::fill(plugin_->text("reading"), "l", label).c_str(), "t", value) : value;
-  }
-  if (card_body_ >= 0) temps.clear();   // the card is one body: the readings stay on the tile
-  show(air_icon_, !temps.empty());
-  show(air_, !temps.empty());
-  ui::set_color(air_icon_, theme::MUTED);
-  ui::set_color(air_, theme::MUTED);
-  ui::set_text(air_, temps);
-
   // A warning on the right: freeze protection first, then anything chosen that Home Assistant can't reach.
   const auto down = [](Avail a) { return a == Avail::UNAVAILABLE; };
   const Body &p = model_.pool, &s = model_.spa;
@@ -526,10 +590,39 @@ void PoolPage::paint_status() {
   const bool freeze = model_.freeze.avail == Avail::OK && model_.freeze.on;
   const bool failed = failed_until_ && now() < failed_until_;   // a command just went unanswered: say so first
   const bool warn = failed || freeze || offline;
-  // The temperatures take the whole line, and the left half while a warning stands on the right.
-  const int iw = lh(Font::ICON_SMALL) + ui::px(4);
-  const int air_w = warn ? status_w_ / 2 - iw : status_w_ - iw - ui::px(2);
-  if (lv_obj_get_style_width(air_, LV_PART_MAIN) != air_w) lv_obj_set_width(air_, air_w);
+
+  // The readings, in the order of Reading 1 to 4, each its own label ("Salt 3350 ppm": the person's label or the
+  // entity's name, then the value in its unit), spread from the left edge to the right one with even gaps between.
+  // The left half only while a warning stands on the right. The card is one body: the readings stay on the tile.
+  const int iw = lh(Font::ICON_SMALL) + ui::px(4), left = iw + ui::px(2);
+  const int right = warn ? status_w_ / 2 - ui::px(8) : status_w_;
+  std::string text[READINGS];
+  int width[READINGS] = {}, n = 0, total = 0;
+  for (int i = 0; i < READINGS; ++i) {
+    const Reading &r = model_.reading[i];
+    if (card_body_ >= 0 || r.avail == Avail::MISSING) continue;
+    const char *label = *model_.ids.label[i] ? model_.ids.label[i] : r.name;
+    const std::string value = r.avail == Avail::OK ? reading_value(r.value, r.unit) : std::string("--");
+    text[i] = *label ? tessera::fill(tessera::fill(plugin_->text("reading"), "l", label).c_str(), "t", value) : value;
+    width[i] = ui::text_width(text[i], Font::BODY) + ui::px(2);
+    total += width[i];
+    ++n;
+  }
+  show(air_icon_, n > 0);
+  ui::set_color(air_icon_, theme::MUTED);
+  const int gap = n > 1 ? std::max(ui::px(12), (right - left - total) / (n - 1)) : 0;
+  int x = left;
+  for (int i = 0; i < READINGS; ++i) {
+    lv_obj_t *o = reading_[i];
+    const bool fits = !text[i].empty() && x + width[i] <= right;   // past the edge: left out, never cut
+    show(o, fits);
+    if (!fits) continue;
+    ui::set_text(o, text[i]);
+    ui::set_color(o, theme::MUTED);
+    move(o, x, (status_h_ - lh(Font::BODY)) / 2, width[i], lh(Font::BODY));
+    x += width[i] + gap;
+  }
+
   show(warn_, warn);
   show(warn_icon_, warn);
   if (!warn) return;
@@ -542,22 +635,40 @@ void PoolPage::paint_status() {
 void PoolPage::paint_body(BodyView &v, const Body &b, const char *name_key) {
   ui::set_text(v.name, plugin_->text(name_key));
   ui::set_color(v.name, theme::INK);
-  // The body's icon is the heating light: a flame while a heater runs for it.
-  ui::set_text(v.icon, ui::icon(b.heating ? ICON_FIRE : v.glyph));
-  ui::set_color(v.icon, theme::INK);
   const bool ok = b.avail == Avail::OK;
+  // The body's own icon: a panel has its own heating light ("Heating" and a red flame). A row has no room for the
+  // word, so its icon turns into the red flame while it heats.
+  const bool row_heat = !v.tall && ok && b.heating;
+  ui::set_text(v.icon, ui::icon(row_heat ? ICON_FIRE : v.glyph));
+  ui::set_tone(v.icon, row_heat ? Tone::ALERT : Tone::NORMAL, theme::INK);
+  const bool heater = b.avail != Avail::MISSING;
+  const float shown_set = v.dragging ? v.drag : v.p_set.active ? v.p_set.set : b.set;
+  const std::string set = ok ? degrees(shown_set) : std::string("--");
+
+  // Heating: the flame and the word in ALERT red where the panel has room for them, nothing at all otherwise.
+  const bool heating = ok && b.heating;
+  show(v.heat_icon, v.heat_ok && heating);
+  show(v.heat, v.heat_ok && heating);
+  if (v.heat_ok) {
+    ui::set_tone(v.heat_icon, Tone::ALERT, theme::MUTED);
+    ui::set_tone(v.heat, Tone::ALERT, theme::MUTED);
+  }
 
   // The water: large while the body runs, muted (the last reading) while it is off.
   ui::set_text(v.temp, ok ? degrees(b.temp) : std::string("--"));
   ui::set_color(v.temp, ok && b.on ? theme::INK : theme::MUTED);
 
-  // The line under it: unavailable, heating, running, or off with the last reading.
+  // The line under it. On the tile's panel the setpoint ("Set 90°": the dial only shows it); elsewhere unavailable,
+  // heating (where "Heating" has no place of its own), running, or off with the last reading.
   if (!ok) {
     ui::set_text(v.sub, plugin_->text("unavailable"));
     ui::set_tone(v.sub, Tone::ALERT, theme::MUTED);
+  } else if (v.tall && !v.steps) {
+    ui::set_text(v.sub, std::isfinite(shown_set) ? tessera::fill(plugin_->text("set"), "t", set) : std::string());
+    ui::set_tone(v.sub, Tone::NORMAL, theme::MUTED);
   } else if (b.heating) {
-    ui::set_text(v.sub, plugin_->text("heating"));
-    ui::set_tone(v.sub, Tone::NORMAL, theme::INK);
+    ui::set_text(v.sub, v.heat_ok || !v.tall ? std::string() : std::string(plugin_->text("heating")));
+    ui::set_tone(v.sub, Tone::ALERT, theme::MUTED);
   } else if (b.on) {
     // A row has room for a short word only: the on/off key already says it runs.
     ui::set_text(v.sub, v.tall ? std::string(plugin_->text("running")) : std::string());
@@ -584,20 +695,17 @@ void PoolPage::paint_body(BodyView &v, const Body &b, const char *name_key) {
                      : b.on               ? KeyLook::ON
                                           : KeyLook::OFF);
 
-  // The setpoint and the heat source: only with the heater's entity.
-  const bool heater = b.avail != Avail::MISSING;
-  show(v.minus.bg, heater);
-  show(v.plus.bg, heater);
-  show(v.set, heater);
+  // The setpoint and the heat source: only with the heater's entity, and only where the panel has its keys.
+  show(v.minus.bg, heater && v.steps);
+  show(v.plus.bg, heater && v.steps);
+  show(v.set, heater && v.steps);
   const KeyLook step = ok && std::isfinite(b.set) ? KeyLook::OFF : KeyLook::DEAD;
   paint_key(v.minus, step);
   paint_key(v.plus, step);
-  const float shown_set = v.dragging ? v.drag : v.p_set.active ? v.p_set.set : b.set;
-  const std::string set = ok ? degrees(shown_set) : std::string("--");
   ui::set_text(v.set, v.tall ? tessera::fill(plugin_->text("set"), "t", set) : set);
   // A setpoint on its way (or under a finger) is in the accent's ink colour until Home Assistant reports it.
   ui::set_color(v.set, !ok ? theme::MUTED : v.dragging || v.p_set.active ? theme::ACCENT_ICON : theme::INK);
-  if (v.tall && v.source.w) {
+  if (v.tall && v.steps && v.source.w) {
     show(v.source.bg, heater);
     const char *mode = v.p_source.active ? v.p_source.mode : b.mode;
     const bool off = !*mode || !strcmp(mode, "off");
@@ -608,12 +716,17 @@ void PoolPage::paint_body(BodyView &v, const Body &b, const char *name_key) {
 }
 
 // The dial: the track, filled from the ring's start to the setpoint (the accent while the body runs, muted while it is
-// off, pale blue while a new setpoint is on its way), a dot at the water's temperature and the knob at the setpoint.
+// off, pale blue while a new setpoint is on its way), the knob at the setpoint, and the water's temperature: a bar
+// across the ring with small lines leading up to it.
 void PoolPage::paint_dial(BodyView &v, const Body &b) {
   float lo = 0, hi = 0;
   const bool ok = b.avail == Avail::OK && dial_range(b, lo, hi);
   show(v.ring, v.dial && b.avail != Avail::MISSING);
-  if (!v.dial || !v.ring) return;
+  if (!v.dial || !v.ring) {
+    show(v.scale, false);
+    show(v.mark, false);
+    return;
+  }
   style_color(v.ring, LV_STYLE_ARC_COLOR, ui::color(theme::TRACK), LV_PART_MAIN);
   // The setpoint: where a finger drags it, what was asked for, or what Home Assistant says.
   const float set = v.dragging ? v.drag : v.p_set.active ? v.p_set.set : b.set;
@@ -638,11 +751,34 @@ void PoolPage::paint_dial(BodyView &v, const Body &b) {
     style_color(v.knob, LV_STYLE_BORDER_COLOR, ui::color(fill), 0);
   }
   const bool has_temp = ok && std::isfinite(b.temp);
-  show(v.dot, has_temp);
+  show(v.mark, has_temp);
   if (has_temp) {
-    place_mark(v.dot, v, dial_angle(b.temp, lo, hi), v.dot_d);
-    ui::set_fill(v.dot, Tone::NORMAL, theme::INK);   // ink on the accent and on the muted fill alike
+    const int a = dial_angle(b.temp, lo, hi);
+    if (a != v.mark_at) {
+      v.mark_at = a;
+      lv_arc_set_bg_angles(v.mark, (a - v.mark_half + 360) % 360, (a + v.mark_half) % 360);
+    }
+    style_color(v.mark, LV_STYLE_ARC_COLOR, ui::color(theme::INK), LV_PART_MAIN);   // ink on the accent and the muted fill
   }
+  paint_scale(v, has_temp ? b.temp : NAN, lo, hi);
+}
+
+// The small lines inside the ring: one every 2 degrees (1 on a short range, °C), from the ring's start up to a degree
+// short of the water, so the bar ends them. The scale is set again only when that count changes.
+void PoolPage::paint_scale(BodyView &v, float temp, float lo, float hi) {
+  if (!v.scale) return;
+  const float step = hi - lo > 40 ? 2 : 1;
+  const int n = std::isfinite(temp) && temp - 1 > lo ? static_cast<int>(std::floor((temp - 1 - lo) / step)) + 1 : 0;
+  show(v.scale, n >= 2);
+  if (n < 2) return;
+  for (lv_part_t part : {LV_PART_ITEMS, LV_PART_INDICATOR})
+    style_color(v.scale, LV_STYLE_LINE_COLOR, ui::color(theme::MUTED), part);
+  const int span = static_cast<int>(std::lround((n - 1) * step / (hi - lo) * DIAL_SPAN));
+  if (n == v.scale_n && span == v.scale_span) return;
+  v.scale_n = n, v.scale_span = span;
+  lv_scale_set_total_tick_count(v.scale, n);
+  lv_scale_set_range(v.scale, 0, n - 1);
+  lv_scale_set_angle_range(v.scale, span);
 }
 
 void PoolPage::paint_feature(int i) {
@@ -701,6 +837,11 @@ void PoolPage::on_tap() {
       const int dir = hit(v.plus, at.x, at.y) ? +1 : -1;
       ESP_LOGI(TAG, "tap: %s %s", body, dir > 0 ? "+" : "-");
       return tap_step(b, dir);
+    }
+    // The tile's panel only shows: its name opens the card as its temperature does.
+    if (card_body_ < 0 && v.tall && inside(at.x, at.y, v.nx, v.ny, v.nw, v.nh)) {
+      ESP_LOGI(TAG, "tap: %s card", body);
+      return open_body(b);
     }
     const bool source_key = v.tall && v.source.w;
     if (hit(v.source, at.x, at.y) || (!source_key && inside(at.x, at.y, v.nx, v.ny, v.nw, v.nh))) {

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+- The tile shows, the card sets: the tile no longer has − / + or the heat source. Its dial shows the set temperature
+  and the water's, with "Set 90°" under the temperature; tap the dial or the name to open the card and change them.
+- The water's temperature on the dial is a bar across the ring, with small lines leading up to it.
+- While a heater runs for a body, a red flame and "Heating" show in its dial; nothing shows while it doesn't. The body
+  keeps its own icon.
+- The readings on the top line are spread across the tile.
+- Dark theme: the line between Pool and Spa now takes the dark colour.
+
 ## 0.1.0
 - First version: a page for a Pentair IntelliCenter pool and spa, through the Pentair IntelliCenter integration from
   the Marketplace (formerly HACS). Not tested with the Pentair ScreenLogic integration.

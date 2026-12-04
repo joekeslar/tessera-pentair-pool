@@ -4,25 +4,39 @@
 
 ## IntelliCenter entities
 
-Integration: HACS **Pentair IntelliCenter** (`joyfulhouse/intellicenter`, domain `intellicenter`). As seen on the
-maker's own Home Assistant (2026-11-18):
+Integration: **Pentair IntelliCenter** `dwradcliffe/intellicenter` **v2.0.0**, domain `intellicenter`, installed on the
+maker's HA as a **custom** Marketplace repository (not in the default catalog: it is added by URL). Earlier notes said
+`joyfulhouse/intellicenter`; that was wrong. Read in full 2026-12-03 (commit `dda2983`); the whole map of what it makes
+and the plugin's gaps is [`ideas/intellicenter-coverage.md`](enhancements/ideas/intellicenter-coverage.md).
 
-- Entity ids have **no common prefix** (`switch.pool`, `light.lights`, `sensor.air_sensor`): the plugin can't find
-  them by name. The person picks them in the inspector. Each has `OBJNAM` / `OBJTYPE` attributes (`BODY/POOL`,
-  `BODY/SPA`, `CIRCUIT/LIGHT`, `PUMP/SINGLE`, `SENSE/POOL`) that tell the kinds apart
-- Bodies: `water_heater.pool` / `water_heater.spa`. `current_temperature`, `temperature` (setpoint), `min_temp` /
-  `max_temp`, `operation_list` (e.g. `off`, `Gas Heater`, `Solar Heater`, `Solar Pref`), `operation_mode`,
-  `temperature_unit`. Setpoint: `water_heater.set_temperature`; heat source: `water_heater.set_operation_mode`
-- Body on/off is a **switch** (`switch.pool`, `switch.spa`) with the same `OBJNAM` as the water_heater
-- Last temperature while off: `sensor.pool_last_temp` / `sensor.spa_last_temp`. Setpoint mirror:
-  `sensor.*_desired_temp`
-- Heaters running: `binary_sensor.gas_heater`, `binary_sensor.solar_heater`. Freeze: `binary_sensor.freeze`
-- Pump: `binary_sensor.<pump>` running, plus `sensor.<pump>_rpm`, `_power`, `_gpm`
-- Features: `switch.cleaner`, etc. Lights: `light.lights` (this one is on/off only, `supported_color_modes: [onoff]`)
-- IntelliChlor: `sensor.intellichlor_1_salt` (ppm), `number.intellichlor_1_output_pool` / `_spa` (%),
-  `switch.intellichlor_1_superchlorinate`
-- Air: `sensor.air_sensor`. Solar: `sensor.solar_sensor_1`. Water: `sensor.water_sensor_1`
-- No `translation_key` on these entities; only `sensor.air_sensor` has a device class (`temperature`)
+- Every entity has `OBJNAM` and `OBJTYPE` (`BODY/POOL`, `BODY/SPA`, `CIRCUIT/LIGHT`, `HEATER/GENERIC`, `PUMP/SPEED`…)
+  and `Status`. Entity names are the IntelliCenter object's own name (`sname`); ids are bare (`switch.pool`). On the
+  maker's HA the friendly names carry the controller's name ("Backyard Pool"): `trim_names` handles both
+- **Bodies** (one per BODY object; names are the owner's, and there can be more than Pool and Spa): `switch.<body>`
+  (on/off, attrs `VOL`, `HEATER`, `HTMODE`), `sensor.<body>_last_temp`, `sensor.<body>_desired_temp`, and
+  `water_heater.<body>` **only when a heater serves that body** (a heaterless body has no water_heater)
+- `water_heater` state: `off` (body off, or heater "off"), `idle` (heater chosen, not firing), `on` (**heating now**,
+  `HTMODE` > 0). `current_temperature` = last temp (also while off), `temperature` = setpoint, sent as a whole number.
+  `operation_list` = `off` + the heaters' own names in UI order; `operation_mode` = the chosen heater's name.
+  `water_heater.turn_on/turn_off` exist (turn_on picks `LAST_HEATER`). Code says min 40 °F / 5 °C, max 104 / 40, but
+  HA reports `min_temp: 4` on the maker's install (2026-12-03): don't trust `min_temp`
+- **Heaters**: `binary_sensor.<heater>` on while it fires for any body it serves (`OBJTYPE` `HEATER/GENERIC`, `SOLAR`,
+  `ULTRA`, `HEATER`)
+- **Circuits**: `light.<x>` for lights (subtypes LIGHT, INTELLI, GLOW, GLOWT, MAGIC2…) and light shows (light groups):
+  colour mode `onoff`; IntelliBrite/MagicStream/GloBrite add `effect_list` (Party Mode, Caribbean, Sunset, Romance,
+  American, Royal, White, Red, Blue, Green, Magenta) via `light.turn_on` `effect`, current colour in `USE`.
+  `switch.<x>` for circuits marked **Featured** and for circuit groups; a circuit not featured gets no entity
+- **Freeze**: `binary_sensor.freeze` (circuit subtype FRZ). **Vacation mode**: `switch.vacation_mode`, disabled by
+  default. **Schedules**: `binary_sensor.<sched>_schedule`, disabled by default. No entity for Service/Timeout mode
+- **Pumps**: `binary_sensor.<pump>` (on = status 10); `sensor.<pump>_power` (W, rounded to 25), `_rpm`, `_gpm` where
+  the pump has them
+- **Temperature sensors** (SENSE: air, solar, water): `sensor.<name>`, device class temperature, system unit
+- **IntelliChlor**: `sensor.<chlor>_salt` (ppm), `number.<chlor>_output_<body>` (%, 0-100 settable via
+  `number.set_value`), `switch.<chlor>_superchlorinate`. **IntelliChem**: `sensor.<chem>_ph` (unit "pH"), `_orp` (mV),
+  `_water_quality` (saturation index, no unit, can be negative), `_ph_tank_level`, `_orp_tank_level` (no unit)
+- **Covers**: `cover.<x>` open/close (EXTINSTR/COVER). **No `climate`, `select` or `button` entities**: UltraTemp shows
+  only as one more heater in `operation_list`
+- When the controller drops, every entity goes `unavailable` together
 - **Fill from a device doesn't work on the maker's install.** The app's `entityFits` (Tessera
   `web/src/model/plugins.ts`) matches a word only as the end of the id **after an underscore** (`_pool`), or as a
   translation key. Bare ids like `switch.pool` never match, so only `air` fits and a device needs at least 2. It
@@ -66,6 +80,9 @@ maker's own Home Assistant (2026-11-18):
 - Never set an LVGL style in a paint path without comparing first (`style_color`/`style_num` in pool_page.cpp; Tessera's
   `ui::set_*` already compare): each set redraws the object, a border width lays the page out again. Painting the page
   went from ~60 ms to ~18 ms.
+- 0.2.0 (2026-12-03) adds to each tile dial an `lv_scale` (ticks up to the water) and a short `lv_arc` (the water's
+  bar). Unmeasured on the 7": if 3x3 taps start to be lost, these are the first suspects. `lv_scale` is in the firmware
+  (the climate card uses it); the plugin guards it with `#if LV_USE_SCALE`
 - The screen's own log shows it: `let go N ms after LVGL heard the press` above ~400 ms means the screen is too busy.
 
 ## Tessera app faults
