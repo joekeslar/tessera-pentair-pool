@@ -206,5 +206,9 @@ then on the real screen.
 - Bench: waveshare7b `--strict` 0 warnings (3x3 added to preview.yaml); cyd/guition/waveshare43-portrait ok;
   jc8012p4a1 did not build: the bench venv's ESPHome is older than Tessera main needs (2026.9.1) — run `--setup`
 - Not seen on the bench: the card while heating (the bench's card shows the body unavailable)
-- Stopped at: not committed, not on the screen yet. Next: try 0.2.0 on the 7" (pressed-tile redraw with the scale and
-  bar, the card's dial and heating), a new store.png, push
+- Committed and pushed straight to `main` (`0d7d95b`; the side branch merged and deleted). Rule from the user: push
+  to main unless asked to branch
+- The screen kept showing 0.1.0 on rebuild: the HA config folder had never been updated. Copied the 6 changed files
+  there (folder now matches the repo, `version: 0.2.0`). Every release: copy to the share along with the push
+- Stopped at: 0.2.0 in the screen's folder, waiting on **Build again**. Next: check it on the 7" (pressed-tile redraw
+  with the scale and bar, the card's dial and heating), a new store.png

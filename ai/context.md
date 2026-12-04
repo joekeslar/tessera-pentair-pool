@@ -1,5 +1,5 @@
 # Pentair pool — Current Context
-**Last updated:** 2026-12-03 — Tile redesign built as 0.2.0 (dial only shows, tick + small lines, red Heating, readings spread); not yet on the screen.
+**Last updated:** 2026-12-04 — 0.2.0 pushed to main and copied to the screen's HA folder; waiting on Build again on the 7".
 
 > **How to maintain this file — it is a SNAPSHOT, not a log.**
 > Claude reads this at the start of every session, so every line has a recurring cost.
@@ -36,7 +36,7 @@
 
 > Rolling, max ~3. One line each: date — what happened → link to its plan.md. Drop the oldest.
 
-- 2026-12-03 — Design session: integration read, mockup, tile redesign built as 0.2.0 → [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
+- 2026-12-03/04 — Design session: integration read, mockup, 0.2.0 built, pushed, copied to the screen → [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
 - 2026-12-01 — 001 Phase 4: tile + body card (drag dial), readings 1-4; real 7" ok at 3x3 → [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
 - 2026-11-27 — 001 Phase 4: temperature dial, tap the ring to set → [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
 
@@ -61,7 +61,7 @@
 
 ## What's Next
 
-- [ ] Try 0.2.0 on the 7" (pressed 3x3 tile with the scale and bar: taps still land?), then a new store.png
+- [ ] Build again in the app, then try 0.2.0 on the 7" (pressed 3x3 tile with the scale and bar: taps still land?), then a new store.png
 - [ ] 001 Phase 4: log a whole-page test on the 7", test the 10 s timeout and name tap, then push and add the repo URL in the app
 
 ---
@@ -75,7 +75,7 @@
 - The plugins repo (rules, docs, tools) is `../core-code/tessera-plugins`, not `../tessera-plugins` as `AGENTS.md` says
 - Check: `python3 ../core-code/tessera-plugins/tools/check.py .` — Homebrew's Python lacks PyYAML; use `../core-code/tessera-plugins/tools/.cache/preview-venv/bin/python`
 - Bench: `python3 ../core-code/tessera-plugins/tools/preview.py . --strict` (`--board cyd` for a quick round; run in background). If it says `esphome` is missing although setup says Ready, the venv has a stale path: delete `tools/.cache/preview-venv` and run `--setup` again
-- On the screen: a test folder, HA config mounted at `/Volumes/config` → `tessera-plugins/pentair_pool/`. Copy with `cp` (rsync fails on the Samba share), then **Build again** in the app. **Never run `esphome` against `/Volumes/config/esphome`**: it refreshes the shared `.esphome/packages` cache over Samba and half-deletes it (2026-11-24)
+- On the screen: a test folder, HA config mounted at `/Volumes/config` → `tessera-plugins/pentair_pool/`. Copy with `cp` (rsync fails on the Samba share), then **Build again** in the app. Copy every release there with the push. **Never run `esphome` against `/Volumes/config/esphome`**: it refreshes the shared `.esphome/packages` cache over Samba and half-deletes it (2026-11-24)
 - The release changelog is `CHANGELOG.md`; the framework's lowercase `changelog.md` is not used (same file on macOS)
 
 **Before you touch an area, read its section of [`key-facts.md`](key-facts.md):**
