@@ -1,5 +1,5 @@
 # Pentair pool — Current Context
-**Last updated:** 2026-12-04 — 0.2.1 (large dials, whole page too) good on the 7", pushed and on the screen.
+**Last updated:** 2026-12-04 — 0.2.1 pushed and on the screen; 10 s timeout works on the 7".
 
 > **How to maintain this file — it is a SNAPSHOT, not a log.**
 > Claude reads this at the start of every session, so every line has a recurring cost.
@@ -60,7 +60,7 @@
 
 ## What's Next
 
-- [ ] 001 Phase 4: test the 10 s timeout and name tap, then add the repo URL in the app
+- [ ] 001 Phase 4: test the name tap (opens the card), then add the repo URL in the app
 
 ---
 

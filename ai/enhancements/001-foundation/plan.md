@@ -221,4 +221,5 @@ then on the real screen.
 - `store.png` from `('first', theme)` shots via `picture()` (key-facts, "Full-page tile"); the tool's default gave the
   cut-off card and the icon over the CYD
 - On the 7" with the large dials (whole page and 3x3) the user confirmed taps land; 0.2.1 pushed
-- Next: 10 s timeout, name tap, repo URL in the app (repo is private)
+- 10 s timeout tested on the 7" by the user: works (pending, back, "Didn't respond")
+- Next: name tap, repo URL in the app (repo is private)
