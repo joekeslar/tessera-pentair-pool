@@ -110,8 +110,9 @@ Every key is at least `ui::mm(7)` across, with `ui::px()` gaps so neighbours don
 
 `from_device: true`: the inspector's **Fill from a device** picks the IntelliCenter device and fills every option it
 has an entity for. `matches` is matched only as `_<word>` at the end of an id, so it fills on installs whose ids carry
-the device name (`switch.backyard_pool`). On installs with bare ids (`switch.pool`, the maker's) only `air` fits
-and Fill isn't offered: the person picks each entity (key-facts, "IntelliCenter entities"). Features are grouped
+the device name (`switch.backyard_pool`). On installs with bare ids (`switch.pool`, the maker's) it fills only
+salt, chlorinator output and the gas heater (in both heater slots): the person picks the rest (key-facts,
+"IntelliCenter entities"). Features are grouped
 under "Feature keys", the air, freeze and heater sensors under "Status".
 
 | Option id | kind | domains | matches / device_class | attributes read |
