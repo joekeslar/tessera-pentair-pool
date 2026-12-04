@@ -165,8 +165,8 @@ then on the real screen.
 - Installed as a test folder (`/Volumes/config/tessera-plugins/pentair_pool/`) on the test screen, a `waveshare7b`
   (1024x600, fw 0.63.0, not one of the bench's boards), beside alarm_clock 0.2.0. Built and booted 14:41 UTC
 - Touch dropout on that screen, on page 1 at the first touch, before the pool page was ever opened: the display ran,
-  touch was dead. Same as alarm-clock's 2026-11-18 note (firmware touch driver). Soft restart via
-  the screen's restart switch, booted 14:51 UTC. Not attributed to this plugin
+  touch was dead. Same as alarm-clock's 2026-11-18 note (firmware touch driver). Soft restart from HA (the screen's
+  restart switch), booted 14:51 UTC. Not attributed to this plugin
 - `esphome logs` against `/Volumes/config/esphome` half-deleted the shared `.esphome/packages/c8293b5f` cache
   (see context Key Facts); repair left to the user
 - Stopped at: real-screen test not started
