@@ -58,8 +58,13 @@ and the plugin's gaps is [`ideas/intellicenter-coverage.md`](enhancements/ideas/
 - The real cap on entities is the tile's **data: about 2.6 KB** on the wire (attribute texts cut at 48 B). Over it,
   `on_state` gets `{"wait": "too_large"}` alone. Request only the attributes drawn
 - Icons that exist: `pool`, `bathtub`, `thermometer`, `fire`, `weather-sunny`, `lightbulb`, `power`, `robot-vacuum`,
-  `minus`, `plus`, `snowflake`, `alert-circle`, `water-off`. **No** `hot-tub` or `pump`. The list is
+  `minus`, `plus`, `snowflake`, `alert-circle`, `water-off`. **No** `hot-tub` or `pump` in the fixed set. The list is
   `homeassistant_espscreen/screen_manager/app/tile_icons.py`
+- **A screen's own icons** (Tessera `docs/ICONS.md`, found 2026-12-04): a person can add icons per screen in the editor,
+  Screen settings, Icons, up to 500 in all, only on boards with more than 4 MB of flash. They go into the same icon
+  fonts a plugin draws from, so `hot-tub` would draw on a screen that took it. But the plugin rules still say "Icons
+  from Tessera's set only. Another codepoint shows as nothing" (FIRMWARE_API.md), and a plugin has no way to ask
+  which icons a screen has. So a plugin draws from the fixed set; a screen's own icon would need a fallback
 - `memory` per tile is at most 16384 bytes
 - `store_image.py` only draws the 10" from tile grids (`span` NxM), so a `full`-only tile gets the icon layout, and
   the icon hides the CYD. Instead, run the tool's `picture()` with `('first', theme)` shots for all three screens

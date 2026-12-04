@@ -78,11 +78,14 @@ Proposed there (2026-12-03), not yet built:
 - **Heating on the tile:** a red flame and "Heating" (`Tone::ALERT`, Home Assistant's red) in the dial's opening while
   the water_heater is `on`; nothing at all otherwise. The body's icon stays its own (no longer turns into the flame).
   A heaterless body has no dial: the temperature large and a muted "No heater".
-- Open: the whole page has no dial today (`full_`: it redrew too slowly under a finger). With the dial read-only on
-  the tile, nothing drags there, so that reason may no longer hold. Check on the bench.
+- Done in 0.2.1 (2026-12-04): the whole page has its dial again, and every tile's dial fills its panel; taps land on
+  the 7".
 - **Spa icon stays `bathtub`** (decided 2026-12-03). The better glyph, MDI `hot-tub` (F0828, a figure in a tub with
-  steam), is not in Tessera's set (`screen_manager/app/tile_icons.py`), and a glyph outside it draws nothing. Revisit
-  if Tessera adds it; a plugin would still need `bathtub` as the fallback on older firmware.
+  steam), is not in Tessera's fixed set (`screen_manager/app/tile_icons.py`), and a glyph outside it draws nothing.
+  Since 2026-12-04 a person can add `hot-tub` to a screen's own icons (Screen settings, Icons; boards over 4 MB), but
+  a plugin can't ask whether a screen has it, and the plugin rules allow only the fixed set (key-facts, "Full-page
+  tile"). Revisit if Tessera adds `hot-tub` to the fixed set, or gives plugins a way to ask for an icon with a
+  fallback; `bathtub` stays the fallback either way.
 - **Header readings spread across the tile** (decided 2026-12-03): up to four, the first at the card's left edge, the
   last at its right, even gaps between; each one `MUTED` label ("Salt 3350 ppm", one colour), the air keeping its
   thermometer. Replaces today's single "·"-joined label (`air_`): one label per reading.

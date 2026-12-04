@@ -81,7 +81,7 @@
 | Area | Section |
 |---|---|
 | IntelliCenter entities, attributes, actions, `water_heater`, `OBJTYPE` | [IntelliCenter entities](key-facts.md#intellicenter-entities) |
-| Full-page tile, `sizes: { full: true }`, plugin API minor | [Full-page tile](key-facts.md#full-page-tile) |
+| Full-page tile, `sizes: { full: true }`, plugin API minor, icons (fixed set, a screen's own) | [Full-page tile](key-facts.md#full-page-tile) |
 | Fill from a device, the app's tile inspector | [Tessera app faults](key-facts.md#tessera-app-faults) |
 | The dial, LVGL styles in paint, lost or late taps | [Drawing cost on the 7-inch](key-facts.md#drawing-cost-on-the-7-inch-2026-11-30) |
 
