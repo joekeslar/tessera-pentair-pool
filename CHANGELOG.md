@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.1
+- The whole-page tile shows the dial too, and on every tile the dial is as large as its panel allows.
+
 ## 0.2.0
 - The tile shows, the card sets: the tile no longer has − / + or the heat source. Its dial shows the set temperature
   and the water's, with "Set 90°" under the temperature; tap the dial or the name to open the card and change them.

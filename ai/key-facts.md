@@ -83,6 +83,9 @@ and the plugin's gaps is [`ideas/intellicenter-coverage.md`](enhancements/ideas/
 - 0.2.0 (2026-12-03) adds to each tile dial an `lv_scale` (ticks up to the water) and a short `lv_arc` (the water's
   bar). Unmeasured on the 7": if 3x3 taps start to be lost, these are the first suspects. `lv_scale` is in the firmware
   (the climate card uses it); the plugin guards it with `#if LV_USE_SCALE`
+- 0.2.1 (2026-12-04): the whole page has its dial again, and every tile's dial is as large as its panel
+  (`place_dial`, `d = min(w, h)`). On the 7" taps land with the large dials, whole page and 3x3. If taps are lost later,
+  cap `d` again
 - The screen's own log shows it: `let go N ms after LVGL heard the press` above ~400 ms means the screen is too busy.
 
 ## Tessera app faults

@@ -93,7 +93,6 @@ class PoolPage : public tessera::Tile {
 
   PentairPool *plugin_;
   int card_body_ = -1, tile_ = -1;
-  bool full_ = false;   // the tile is the whole page: no dial there (pressed, the screen drew it again too slowly)
   PoolModel model_;
   bool large_ = true;
   int gap_ = 0, key_h_ = 0, status_w_ = 0;

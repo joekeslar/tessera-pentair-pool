@@ -12,7 +12,7 @@ same board in your terminal.
 
 | # | Name | Status | Completed | Notes |
 |---|------|--------|-----------|-------|
-| 001 | Foundation | 🔄 In Progress | — | Phase 4: 0.2.0 (tile shows, card sets) pushed and copied to the screen; try it on the 7", whole-page log, timeout test |
+| 001 | Foundation | 🔄 In Progress | — | Phase 4: 0.2.1 (large dials, whole page too) pushed; next timeout test, name tap, repo URL |
 
 ## 🔵 Not Started
 

@@ -212,3 +212,13 @@ then on the real screen.
   there (folder now matches the repo, `version: 0.2.0`). Every release: copy to the share along with the push
 - Stopped at: 0.2.0 in the screen's folder, waiting on **Build again**. Next: check it on the 7" (pressed-tile redraw
   with the scale and bar, the card's dial and heating), a new store.png
+
+### 2026-12-04 — 0.2.0 on the 7"
+- The user built 0.2.0 on the 7" and judged it good: the 3x3 tile with the scale and bar, taps land
+- Bench venv updated with `--setup` (ESPHome 2026.9.0 → 2026.11.1) so jc8012p4a1 builds again
+- 0.2.1: the whole-page tile shows the dial (was none since 2026-11-30); on the 7" taps felt responsive at 26 mm. Then
+  every tile's dial takes its panel's room (`d = min(w, h)`, as the card). Bench `--strict` 0 warnings on 5 screens
+- `store.png` from `('first', theme)` shots via `picture()` (key-facts, "Full-page tile"); the tool's default gave the
+  cut-off card and the icon over the CYD
+- On the 7" with the large dials (whole page and 3x3) the user confirmed taps land; 0.2.1 pushed
+- Next: 10 s timeout, name tap, repo URL in the app (repo is private)

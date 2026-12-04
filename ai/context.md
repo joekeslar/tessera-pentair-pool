@@ -1,5 +1,5 @@
 # Pentair pool — Current Context
-**Last updated:** 2026-12-04 — 0.2.0 pushed to main and copied to the screen's HA folder; waiting on Build again on the 7".
+**Last updated:** 2026-12-04 — 0.2.1 (large dials, whole page too) good on the 7", pushed and on the screen.
 
 > **How to maintain this file — it is a SNAPSHOT, not a log.**
 > Claude reads this at the start of every session, so every line has a recurring cost.
@@ -27,7 +27,7 @@
 ## Current State
 
 **Build phase:** Foundation
-**Overall status:** The pool page reads and controls everything in v1 on the bench; runs on a real 7" at 3x3.
+**Overall status:** The pool page reads and controls everything in v1 on the bench; 0.2.0 runs on a real 7" at 3x3.
 **Active enhancement:** [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
 
 ---
@@ -36,9 +36,9 @@
 
 > Rolling, max ~3. One line each: date — what happened → link to its plan.md. Drop the oldest.
 
+- 2026-12-04 — 0.2.0 good on the 7"; 0.2.1 large dials on every tile incl. whole page; new store.png → [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
 - 2026-12-03/04 — Design session: integration read, mockup, 0.2.0 built, pushed, copied to the screen → [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
 - 2026-12-01 — 001 Phase 4: tile + body card (drag dial), readings 1-4; real 7" ok at 3x3 → [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
-- 2026-11-27 — 001 Phase 4: temperature dial, tap the ring to set → [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
 
 ---
 
@@ -50,7 +50,6 @@
 
 ## Open Issues
 
-- Whole page on the 7" (fw 0.69.0): the user judged the redraw delay fixed, but no log shows taps landing there yet
 - 7B touch can be dead after a restart (suspect: GT911 at boot, Tessera issue 257); not this plugin's
 - One `Reset Reason: Other Watchdog` after the 2026-12-01 05:09 restart; cause unknown, watch for another
 - A body without a heater (no `water_heater`) shows "-- Unavailable" → [`ideas/intellicenter-coverage.md`](enhancements/ideas/intellicenter-coverage.md)
@@ -61,8 +60,7 @@
 
 ## What's Next
 
-- [ ] Build again in the app, then try 0.2.0 on the 7" (pressed 3x3 tile with the scale and bar: taps still land?), then a new store.png
-- [ ] 001 Phase 4: log a whole-page test on the 7", test the 10 s timeout and name tap, then push and add the repo URL in the app
+- [ ] 001 Phase 4: test the 10 s timeout and name tap, then add the repo URL in the app
 
 ---
 

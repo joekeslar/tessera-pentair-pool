@@ -2,7 +2,7 @@
 # of Home Assistant's Pentair IntelliCenter integration (HACS) that the person picks in the tile's inspector. Every
 # name, label and hint below is a key into translations/en.json, part "app" (docs/MANIFEST.md has every field).
 id: pentair_pool
-version: 0.2.0
+version: 0.2.1
 # 0.25 a tile that is only the whole page; 0.26 more than 12 options, from_device, matches and device_class, group.
 api: "0.26"
 icon: pool

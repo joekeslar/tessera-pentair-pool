@@ -171,7 +171,6 @@ static bool hit(const Key &k, int x, int y) {
 void PoolPage::create(const tessera::TileContext &c) {
   model_.choose(c.options);
   tile_ = c.tile;
-  full_ = c.full;
   build(c.parent, c.width, c.height);
 }
 
@@ -431,10 +430,10 @@ void PoolPage::place_heat(BodyView &v, int cx, int y) {
 // then shows the temperature alone.
 void PoolPage::place_dial(BodyView &v, int x, int y, int w, int h) {
   v.dial = false;
-  // On the tile at most 26 mm across, and none on a whole-page tile: pressed, the tile is drawn again whole, and with a
-  // ring on it that took the 7-inch so long that the tap was lost (2026-11-30). The card is drawn again only where it
-  // changes, so its dial takes the room it has.
-  const int d = card_body_ >= 0 ? std::min(w, h) : full_ ? 0 : std::min({w, h, ui::mm(26)});
+  // As large as the room, on the tile as on the card. Pressed, the tile is drawn again whole: on 2026-11-30 a ring on the
+  // whole page took the 7-inch so long that the tap was lost, but that was before paints compared their styles; since
+  // 0.2.1 the whole page with its dial takes taps on the 7-inch.
+  const int d = std::min(w, h);
   const int stroke = std::clamp(d * 8 / 100, std::max(4, ui::px(6)), ui::px(22));
   const int knob = stroke + ui::px(large_ ? 10 : 6);
   const int inner = d - 2 * std::max(stroke, knob);
