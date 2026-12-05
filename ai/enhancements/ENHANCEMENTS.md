@@ -13,7 +13,7 @@ same board in your terminal.
 | # | Name | Status | Completed | Notes |
 |---|------|--------|-----------|-------|
 | 001 | Foundation | 🔄 In Progress | — | Phase 4: 0.2.2 pushed (hot-tub icon), all tested on the 7"; next the repo URL in the app |
-| 002 | IntelliCenter coverage | 🔄 In Progress | — | Phases 1-3 done (heating per body, heaterless bodies, owners' names); next Phase 4, feature icons |
+| 002 | IntelliCenter coverage | 🔄 In Progress | — | Phases 1-4 done; next Phase 5, spec, docs and release 0.3.0 |
 
 ## 🔵 Not Started
 

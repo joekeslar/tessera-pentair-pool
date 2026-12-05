@@ -1,5 +1,5 @@
 # Pentair pool — Current Context
-**Last updated:** 2026-12-05 — 002 Phase 3 done: bodies show the owner's name; tested on the 7".
+**Last updated:** 2026-12-05 — 002 Phase 4 done: feature icons by name; tested on the 7".
 
 > **How to maintain this file — it is a SNAPSHOT, not a log.**
 > Claude reads this at the start of every session, so every line has a recurring cost.
@@ -61,7 +61,7 @@
 ## What's Next
 
 - [ ] 001 Phase 4: add the repo URL in the app (repo private: make it public?), then close out 001
-- [ ] 002 IntelliCenter coverage: Phases 1-3 done, next Phase 4 (feature icons by kind) → [`ai/enhancements/002-intellicenter-coverage/plan.md`](enhancements/002-intellicenter-coverage/plan.md)
+- [ ] 002 IntelliCenter coverage: Phases 1-4 done, next Phase 5 (spec, docs, release 0.3.0) → [`ai/enhancements/002-intellicenter-coverage/plan.md`](enhancements/002-intellicenter-coverage/plan.md)
 
 ---
 

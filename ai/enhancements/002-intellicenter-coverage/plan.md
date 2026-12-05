@@ -107,9 +107,10 @@ above all Tessera's plugin API and the card header (key-facts), and that the til
 - [x] On the 7": names unchanged ("Pool", "Spa"), the card's title the body's (the user, 2026-12-05)
 
 ### Phase 4 — Feature icons by kind
-- [ ] The word → icon table, with `ui::covers()` fallbacks for icons outside the fixed set
-- [ ] `preview.yaml`: a blower, a waterfall and a fountain among the features
-- [ ] Bench
+- [x] The word → icon table, with `ui::covers()` fallbacks for icons outside the fixed set (`feature_icon`)
+- [x] `preview.yaml`: a waterfall, a fountain and spa jets on the heaterless example; the first has a blower
+- [x] Bench
+- [x] On the 7": the keys keep their icons (the user, 2026-12-05)
 
 ### Phase 5 — Spec, docs and release 0.3.0
 - [ ] `spec.md`: drop the Service/Timeout warning and `climate`; heaterless bodies, owners' names, heating per body
@@ -163,3 +164,12 @@ above all Tessera's plugin API and the card header (key-facts), and that the til
 - Seen in passing (not this phase): the CYD's whole-page ring cuts "Unavailable" to "Unavaila…" (0.2.1's large dials)
 - Copied to the screen; the user confirmed the 7": Pool and Spa, card titles match. Pushed
 - Next: Phase 4, feature icons by kind
+
+### 2026-12-05 — Phase 4
+- `feature_icon()`: words at a word's start in the feature's name or id, first match wins: clean → robot-vacuum;
+  light / lamp (or a light entity) → lightbulb, with group / show / all → lightbulb-group; blower / air → fan;
+  waterfall / spillway / sheer / cascade → waterfall else water; fountain / laminar / deck → fountain else water;
+  jet / bubbler / water → water; pump → water-pump else power; sprinkler / mist → sprinkler; else power
+- Bench: only the card-header warnings; the Blower has a fan, the bench's waterfall and fountain fall back to water
+- Copied to the screen; the user confirmed the 7"'s keys look right. Pushed
+- Next: Phase 5, spec, docs and release 0.3.0

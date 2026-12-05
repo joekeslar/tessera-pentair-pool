@@ -1,9 +1,12 @@
 #include "pool_page.h"
 #include "esphome/core/log.h"
+#include <strings.h>
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <initializer_list>
 #include <string>
 #include <utility>
 
@@ -25,6 +28,10 @@ static const uint32_t ICON_POOL = 0xF0606, ICON_SPA = 0xF1818, ICON_THERMOMETER 
 // The spa's better icon, a figure in a tub with steam. Not in Tessera's fixed set: only a screen that took it as one of
 // its own icons (Screen settings, Icons) has it, so the spa asks the font and keeps the bathtub elsewhere.
 static const uint32_t ICON_HOT_TUB = 0xF0828;
+// Feature keys by kind (feature_icon). In the fixed set: fan, water, sprinkler, lightbulb-group. A screen's own only:
+// waterfall, fountain, water-pump.
+static const uint32_t ICON_FAN = 0xF0210, ICON_WATER = 0xF058C, ICON_SPRINKLER = 0xF105F, ICON_LIGHT_GROUP = 0xF1253,
+                      ICON_WATERFALL = 0xF1849, ICON_FOUNTAIN = 0xF096B, ICON_WATER_PUMP = 0xF058F;
 
 static int lh(Font f) { return ui::line_height(f); }
 
@@ -798,14 +805,45 @@ void PoolPage::paint_scale(BodyView &v, float temp, float lo, float hi) {
   lv_scale_set_angle_range(v.scale, span);
 }
 
+// A feature key's icon, by what the feature is called. IntelliCenter names its circuits freely, so this goes by words in
+// the name and the id ("Blower", switch.spa_jets): the first that fits, else the power symbol. An icon outside Tessera's
+// fixed set draws only on a screen that took it as one of its own (Screen settings, Icons): the font is asked, and the
+// fixed set's fallback stands in elsewhere, as for the hot tub.
+static bool has_word(const char *text, const char *word) {
+  const size_t n = strlen(word);
+  for (const char *p = text; *p; ++p) {
+    if (p != text && std::isalpha(static_cast<unsigned char>(p[-1]))) continue;   // a word's start only: not "chair"
+    if (!strncasecmp(p, word, n)) return true;
+  }
+  return false;
+}
+static uint32_t feature_icon(const Feature &f, const char *id) {
+  const auto is = [&](std::initializer_list<const char *> words) {
+    for (const char *w : words)
+      if (has_word(f.name, w) || has_word(id, w)) return true;
+    return false;
+  };
+  const auto own = [](uint32_t wanted, uint32_t fallback) {
+    return ui::covers(ui::icon(wanted), Font::ICON_SMALL) ? wanted : fallback;
+  };
+  if (is({"clean"})) return ICON_CLEANER;
+  if (f.light || is({"light", "lamp"})) return is({"group", "show", "all"}) ? ICON_LIGHT_GROUP : ICON_LIGHT;
+  if (is({"blower", "air"})) return ICON_FAN;
+  if (is({"waterfall", "spillway", "sheer", "cascade"})) return own(ICON_WATERFALL, ICON_WATER);
+  if (is({"fountain", "laminar", "deck"})) return own(ICON_FOUNTAIN, ICON_WATER);
+  if (is({"jet", "bubbler", "bubble", "water"})) return ICON_WATER;
+  if (is({"pump"})) return own(ICON_WATER_PUMP, ICON_POWER);
+  if (is({"sprinkler", "mister", "mist"})) return ICON_SPRINKLER;
+  return ICON_POWER;
+}
+
 void PoolPage::paint_feature(int i) {
   Key &k = feature_[i];
   const Feature &f = model_.feature[i];
   show(k.bg, f.avail != Avail::MISSING);
   if (f.avail == Avail::MISSING) return;
   const char *id = model_.ids.feature[i];
-  const uint32_t icon = f.light ? ICON_LIGHT : strstr(id, "clean") ? ICON_CLEANER : ICON_POWER;
-  ui::set_text(k.icon, ui::icon(icon));
+  ui::set_text(k.icon, ui::icon(feature_icon(f, id)));
   ui::set_text(k.text, *f.name ? std::string(f.name) : std::string(id));
   const Pending &p = p_feature_[i];
   paint_key(k, f.avail != Avail::OK ? KeyLook::DEAD : p.active ? KeyLook::PENDING : f.on ? KeyLook::ON : KeyLook::OFF);

@@ -22,7 +22,10 @@ tiles:
   - tile: pool
     name: Pool only, no heater
     sizes: [full]
+    # Its features get icons by their names: a waterfall and a fountain (water where the screen lacks their own icons),
+    # jets (water).
     options: { pool_body: sensor.pool_last_temp, pool_switch: switch.pool, feature_1: light.lights,
+               feature_2: switch.waterfall, feature_3: switch.fountain, feature_4: switch.spa_jets,
                reading_1: sensor.air_sensor }
   - tile: pool
     name: Offline
@@ -48,6 +51,9 @@ states:
   switch.blower: { state: "off", attributes: { friendly_name: Backyard Blower } }
   light.spa_light: { state: "on", attributes: { friendly_name: Backyard Spa Light } }
   switch.cleaner: { state: "off", attributes: { friendly_name: Backyard Cleaner } }
+  switch.waterfall: { state: "on", attributes: { friendly_name: Backyard Waterfall } }
+  switch.fountain: { state: "off", attributes: { friendly_name: Backyard Fountain } }
+  switch.spa_jets: { state: "off", attributes: { friendly_name: Backyard Spa Jets } }
   sensor.air_sensor: { state: "72", attributes: { friendly_name: Backyard Air Sensor, unit_of_measurement: "°F" } }
   sensor.intellichlor_1_salt: { state: "3350", attributes: { friendly_name: Backyard IntelliChlor 1 (Salt), unit_of_measurement: ppm } }
   number.intellichlor_1_output_pool: { state: "75", attributes: { friendly_name: Backyard IntelliChlor 1 Output % (Pool), unit_of_measurement: "%" } }
