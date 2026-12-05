@@ -1,5 +1,5 @@
 # Pentair pool — Current Context
-**Last updated:** 2026-12-05 — 002 Phase 4 done: feature icons by name; tested on the 7".
+**Last updated:** 2026-12-05 — 002 closed: 0.3.0 pushed and checked on the 7".
 
 > **How to maintain this file — it is a SNAPSHOT, not a log.**
 > Claude reads this at the start of every session, so every line has a recurring cost.
@@ -27,8 +27,8 @@
 ## Current State
 
 **Build phase:** Foundation
-**Overall status:** The pool page reads and controls everything in v1 on the bench; 0.2.0 runs on a real 7" at 3x3.
-**Active enhancement:** [`ai/enhancements/002-intellicenter-coverage/plan.md`](enhancements/002-intellicenter-coverage/plan.md) (001 waits only on the repo URL)
+**Overall status:** The pool page reads and controls everything in v1; 0.3.0 runs on the real 7" (whole page and 3x3).
+**Active enhancement:** [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md) (waits only on the repo URL; 002 done)
 
 ---
 
@@ -36,15 +36,15 @@
 
 > Rolling, max ~3. One line each: date — what happened → link to its plan.md. Drop the oldest.
 
+- 2026-12-05 — 002 IntelliCenter coverage, 0.2.2 → 0.3.0: heating per body, no-heater bodies, names, icons → [`ai/enhancements/002-intellicenter-coverage/plan.md`](enhancements/002-intellicenter-coverage/plan.md)
 - 2026-12-04 — 0.2.0 good on the 7"; 0.2.1 large dials on every tile incl. whole page; new store.png → [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
 - 2026-12-03/04 — Design session: integration read, mockup, 0.2.0 built, pushed, copied to the screen → [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
-- 2026-12-01 — 001 Phase 4: tile + body card (drag dial), readings 1-4; real 7" ok at 3x3 → [`ai/enhancements/001-foundation/plan.md`](enhancements/001-foundation/plan.md)
 
 ---
 
 ## What's Working
 
-- `check.py` ok; bench `--strict` clean on all 4 default screens; taps send the right actions
+- `check.py` ok; bench `--strict` on the 4 default screens and the 7": only Tessera's card-header warnings; taps send the right actions
 
 ---
 
@@ -54,14 +54,13 @@
 - One `Reset Reason: Other Watchdog` after the 2026-12-01 05:09 restart; cause unknown, watch for another
 - Repo is private (github.com/joekeslar/tessera-pentair-pool): the app may need it public
 - CYD, whole page, a body unavailable: "Unavailable" is cut to "Unavaila…" inside the small ring (since 0.2.1's large dials)
-- Fill from a device barely works on bare IntelliCenter ids, and gives both heater slots one entity (Tessera app); write-ups on hold → key-facts, "Tessera app faults"
+- Fill from a device barely works on bare IntelliCenter ids (Tessera app); write-ups on hold → key-facts, "Tessera app faults"
 
 ---
 
 ## What's Next
 
 - [ ] 001 Phase 4: add the repo URL in the app (repo private: make it public?), then close out 001
-- [ ] 002 IntelliCenter coverage: Phases 1-4 done, next Phase 5 (spec, docs, release 0.3.0) → [`ai/enhancements/002-intellicenter-coverage/plan.md`](enhancements/002-intellicenter-coverage/plan.md)
 
 ---
 

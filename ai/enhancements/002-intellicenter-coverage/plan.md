@@ -1,9 +1,9 @@
 # Enhancement 002 — IntelliCenter coverage
 
 **Type:** Enhancement
-**Status:** In progress
+**Status:** Complete
 **Started:** 2026-12-05
-**Completed:** —
+**Completed:** 2026-12-05
 **Release:** 0.3.0 (the tile's options change)
 
 ---
@@ -117,7 +117,7 @@ above all Tessera's plugin API and the card header (key-facts), and that the til
 - [x] `blueprint.md`: the options (§5.1), the data (§5.3), the icon table; a changelog row
 - [x] `preview.yaml`: an IntelliChem example (pH, ORP, a unitless water quality with its label)
 - [x] README (the options), CHANGELOG `## 0.3.0`, `version: 0.3.0`, `store.png`
-- [ ] Bench on every default screen and the 7"; copy to the screen; on the 7", the whole page and 3x3; push
+- [x] Bench on every default screen and the 7"; copy to the screen; on the 7", the whole page and 3x3; push
 
 ---
 
@@ -182,4 +182,5 @@ above all Tessera's plugin API and the card header (key-facts), and that the til
   ("pH") now takes it off the value ("pH 7.4", not "pH 7.4 pH")
 - Bench `--strict` on the 4 default screens and waveshare7b: only Tessera's card-header warnings (24 + 6). New
   `store.png`. Copied to the screen
-- Next: the user's look on the 7" (whole page and 3x3), then push and close 002
+- The user checked the 7"; 0.3.0 pushed. 002 closed. Impact scan: 001's on-screen workflow check gets a note (spec
+  1.1 has no Service/Timeout warning); no idea files left

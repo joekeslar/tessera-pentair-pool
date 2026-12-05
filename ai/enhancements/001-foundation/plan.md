@@ -70,6 +70,8 @@ then on the real screen.
 
 ### Phase 4 — Release 0.1.0
 - [ ] On the real screen against the real IntelliCenter: every workflow in spec §5, plus HA integration stopped
+  (note from 002, 2026-12-05: spec 1.1 dropped the Service/Timeout warning from Workflow 4, and heating, no-heater
+  bodies, names and icons were tried on the 7" there; what's left here is the integration-stopped case)
 - [x] README (`## Set up` with Fill from a device), CHANGELOG `## 0.1.0`, `store.png` via `store_image.py`
 - [ ] Push to GitHub (done 2026-11-24, private repo); add the repo URL in the Tessera app; note any board not tried
 
