@@ -1,8 +1,8 @@
 # Enhancement 002 — IntelliCenter coverage
 
 **Type:** Enhancement
-**Status:** Not started
-**Started:** —
+**Status:** In progress
+**Started:** 2026-12-05
 **Completed:** —
 **Release:** 0.3.0 (the tile's options change)
 
@@ -83,10 +83,12 @@ above all Tessera's plugin API and the card header (key-facts), and that the til
 > 30 of its own today: key-facts, "Drawing cost on the 7-inch").
 
 ### Phase 1 — Heating per body
-- [ ] `read()`: a body heats when it is on and its `water_heater` state is `on`
-- [ ] Remove `heater_1` / `heater_2`: manifest, `Entities`, `Reading heater[2]`, `trim_names`, `en.json`, README
-- [ ] `preview.yaml`: both bodies heating; one heating while the other runs idle
-- [ ] Bench; on the 7": heat the spa only, and only the spa says Heating
+- [x] `read()`: a body heats when its `water_heater` state is `on` (the switch not needed: `on` means firing now)
+- [x] Remove `heater_1` / `heater_2`: manifest, `Entities`, `Reading heater[2]`, `trim_names`, `en.json`, README
+- [x] `preview.yaml`: the first example runs the pool idle beside the heating spa (the bench draws at most 8 pages, so
+  no example of its own)
+- [x] Bench
+- [x] On the 7": heat the spa only, and only the spa says Heating (the user, 2026-12-05)
 
 ### Phase 2 — A body without a heater
 - [ ] Body options take `sensor` too (`domains`, `unit_of_measurement` in `attributes`); option hints say so
@@ -126,3 +128,14 @@ above all Tessera's plugin API and the card header (key-facts), and that the til
   card). Icons: `fan`, `water`, `sprinkler`, `lightbulb-group` are in the fixed set; `waterfall`, `fountain`,
   `water-pump` only as a screen's own
 - Next: Phase 1, after the "Before starting" check
+
+### 2026-12-05 — Phase 1
+- Before starting: plugin API 0.31 then, Tessera main `f49542e`; nothing under the plan changed. Later the same day
+  `check.py` said plugin API 0.32 (the plugins repo moved): not looked into yet
+- Heating from each body's `water_heater` state (`on`); heater_1 / heater_2 gone (20 options). `preview.yaml`: the spa
+  heated with state `heat`, which the integration never sends: now `on`. The first example's pool runs idle
+- Bench `--strict`: only Tessera's card-header warnings (28-30). The bench draws at most 8 pages: a sixth example
+  pushed Offline off the screens that also draw 4x3 and 3x3
+- Copied to the screen (version still 0.2.2: 0.3.0 at the end of 002)
+- On the 7" the user confirmed: only the heating body says Heating. Phase 1 done, pushed
+- Next: Phase 2 (a body without a heater); first look at what plugin API 0.32 brought

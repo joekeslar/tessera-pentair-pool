@@ -13,12 +13,13 @@ same board in your terminal.
 | # | Name | Status | Completed | Notes |
 |---|------|--------|-----------|-------|
 | 001 | Foundation | 🔄 In Progress | — | Phase 4: 0.2.2 pushed (hot-tub icon), all tested on the 7"; next the repo URL in the app |
+| 002 | IntelliCenter coverage | 🔄 In Progress | — | Phase 1 done (heating per body); next Phase 2, heaterless bodies |
 
 ## 🔵 Not Started
 
 | # | Name | Status | Completed | Notes |
 |---|------|--------|-----------|-------|
-| 002 | IntelliCenter coverage | 🔵 Not Started | — | Heating per body, heaterless bodies, owners' names, feature icons; release 0.3.0 |
+| — | — | — | — | — |
 
 ## 💡 Ideas (parking lot)
 

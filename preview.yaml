@@ -5,14 +5,15 @@ tiles:
   - tile: pool
     name: Pool and spa
     sizes: [full, 4x3, 3x3]
-    options: { pool_body: water_heater.pool, pool_switch: switch.pool, spa_body: water_heater.spa,
+    # Pool and spa run at once on their own pumps, and only the spa heats: only the body whose water_heater is `on`
+    # says Heating (the pool's is `idle`).
+    options: { pool_body: water_heater.pool_idle, pool_switch: switch.pool_running, spa_body: water_heater.spa,
                spa_switch: switch.spa, feature_1: light.lights, feature_2: switch.cleaner,
                feature_3: switch.blower, feature_4: light.spa_light,
                reading_1: sensor.air_sensor, label_1: Air, reading_2: sensor.solar_sensor_1, label_2: Solar,
                reading_3: sensor.intellichlor_1_salt, label_3: Salt, reading_4: number.intellichlor_1_output_pool,
                label_4: Chlorinator,
-               freeze: binary_sensor.freeze, heater_1: binary_sensor.gas_heater,
-               heater_2: binary_sensor.solar_heater }
+               freeze: binary_sensor.freeze }
     # After the bench's own tap, on the CYD's glass (--board cyd): the spa's On key, the Cleaner key, the pool's name
     # (its heat source). On other screens these points fall elsewhere.
     then: [[0.866, 0.53], [0.385, 0.796], [0.125, 0.354]]
@@ -30,7 +31,7 @@ tiles:
     sizes: [full]
 
 states:
-  # The spa runs and heats on gas; the pool is off and shows its last temperature.
+  # Pool only: the pool is off and shows its last temperature, grey. The spa runs and heats on gas.
   water_heater.pool:
     state: "off"
     attributes: { friendly_name: Backyard Pool, current_temperature: 69, temperature: 90, min_temp: 4, max_temp: 104,
@@ -38,7 +39,7 @@ states:
                   temperature_unit: "°F" }
   switch.pool: { state: "off", attributes: { friendly_name: Backyard Pool } }
   water_heater.spa:
-    state: "heat"
+    state: "on"
     attributes: { friendly_name: Backyard Spa, current_temperature: 96, temperature: 101, min_temp: 4, max_temp: 104,
                   operation_mode: Gas Heater, operation_list: ["off", Gas Heater, Solar Heater, Solar Pref],
                   temperature_unit: "°F" }
@@ -52,7 +53,12 @@ states:
   number.intellichlor_1_output_pool: { state: "75", attributes: { friendly_name: Backyard IntelliChlor 1 Output % (Pool), unit_of_measurement: "%" } }
   sensor.solar_sensor_1: { state: "91", attributes: { friendly_name: Backyard Solar Sensor 1, unit_of_measurement: "°F" } }
   binary_sensor.freeze: { state: "off", attributes: { friendly_name: Backyard Freeze } }
-  binary_sensor.gas_heater: { state: "on", attributes: { friendly_name: Backyard Gas Heater } }
-  binary_sensor.solar_heater: { state: "off", attributes: { friendly_name: Backyard Solar Heater } }
+  # The first example's pool, running beside the spa: heat chosen but not firing (idle).
+  water_heater.pool_idle:
+    state: "idle"
+    attributes: { friendly_name: Backyard Pool, current_temperature: 84, temperature: 86, min_temp: 4, max_temp: 104,
+                  operation_mode: Solar Pref, operation_list: ["off", Gas Heater, Solar Heater, Solar Pref],
+                  temperature_unit: "°F" }
+  switch.pool_running: { state: "on", attributes: { friendly_name: Backyard Pool } }
   water_heater.pool_offline: { state: unavailable, attributes: { friendly_name: Backyard Pool } }
   switch.pool_offline: { state: unavailable, attributes: { friendly_name: Backyard Pool } }

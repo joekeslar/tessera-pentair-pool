@@ -16,7 +16,7 @@ constexpr int READINGS = 4;
 struct Entities {
   char pool_body[48], pool_switch[48], spa_body[48], spa_switch[48];
   char feature[4][48];
-  char reading[READINGS][48], freeze[48], heater[2][48];
+  char reading[READINGS][48], freeze[48];
   char label[READINGS][65];   // the person's short name for a reading; empty: the entity's own
 };
 
@@ -30,7 +30,7 @@ struct Body {
   char mode[24] = "";             // operation_mode: the heat source
   char modes[6][24] = {};         // operation_list
   uint8_t mode_count = 0;
-  bool heating = false;           // derived: on, and a chosen heater runs
+  bool heating = false;           // the water_heater's state is `on`: a heater fires for this body now
 };
 
 struct Feature {
@@ -61,7 +61,7 @@ class PoolModel {
   Entities ids{};
   Body pool, spa;
   Feature feature[4];
-  Reading reading[READINGS], freeze, heater[2];
+  Reading reading[READINGS], freeze;
 
  private:
   void trim_names(JsonObjectConst entities);

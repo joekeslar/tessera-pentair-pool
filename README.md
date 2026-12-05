@@ -25,7 +25,6 @@ like these:
 | Lights and features | `light.lights`, `switch.cleaner`, … |
 | Readings for the top line | `sensor.air_sensor`, `sensor.solar_sensor_1`, `sensor.intellichlor_1_salt`, `number.intellichlor_1_output_pool`, … |
 | Freeze protection | `binary_sensor.freeze` |
-| Heaters running | `binary_sensor.gas_heater`, `binary_sensor.solar_heater` |
 
 The names come from your IntelliCenter's own names for its bodies and circuits, so yours may differ.
 
@@ -44,8 +43,7 @@ The names come from your IntelliCenter's own names for its bodies and circuits, 
      - **Label 1** to **Label 4**: a short name for each reading, such as Air or Salt. Left empty, the reading uses
        the sensor's own name without your controller's name ("Air Sensor", "IntelliChlor 1 (Salt)"), so a short label
        usually reads better.
-     - **Freeze protection**, and up to two **heater** sensors: the page uses the heater sensors to show when a body
-       is heating.
+     - **Freeze protection**: a warning while IntelliCenter protects the pool from frost.
 
    **Fill from a device** may offer nothing for this tile. The IntelliCenter integration names its entities after
    your own circuits (`switch.pool`, `light.lights`), and Tessera can't tell from those names which is which. Choose
@@ -55,8 +53,8 @@ The names come from your IntelliCenter's own names for its bodies and circuits, 
 ## Using it
 
 - **Pool and Spa** on the tile each show the water temperature, "Set 90°" under it, and an **On/Off** key. When a
-  body is off, its temperature is the last reading and shows grey. While a heater runs for a body, a red flame and
-  **Heating** show under its temperature; nothing shows while it isn't heating.
+  body is off, its temperature is the last reading and shows grey. While a heater fires for a body (its `water_heater` is
+  `on`), a red flame and **Heating** show under its temperature; nothing shows while it isn't heating.
 - **The dial on the tile.** Where a panel has room (3 x 3 and 4 x 3 on the 7-inch, for example) the temperature sits in
   a dial that only shows: the ring is filled up to the set temperature, with a round knob there, and a dark bar across
   the ring marks the water's temperature, with small lines leading up to it. A tile that fills the whole page shows the

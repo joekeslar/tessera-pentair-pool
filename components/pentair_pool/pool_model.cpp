@@ -7,7 +7,6 @@
 namespace esphome::pentair_pool {
 
 static const char *const FEATURE_KEY[4] = {"feature_1", "feature_2", "feature_3", "feature_4"};
-static const char *const HEATER_KEY[2] = {"heater_1", "heater_2"};
 static const char *const READING_KEY[READINGS] = {"reading_1", "reading_2", "reading_3", "reading_4"};
 static const char *const LABEL_KEY[READINGS] = {"label_1", "label_2", "label_3", "label_4"};
 
@@ -41,7 +40,6 @@ void PoolModel::choose(const JsonObjectConst &options) {
     copy(ids.label[i], sizeof(ids.label[i]), options[LABEL_KEY[i]] | "");
   }
   copy(ids.freeze, sizeof(ids.freeze), options["freeze"] | "");
-  for (int i = 0; i < 2; ++i) copy(ids.heater[i], sizeof(ids.heater[i]), options[HEATER_KEY[i]] | "");
 }
 
 bool PoolModel::chosen_any() const {
@@ -73,6 +71,9 @@ static void read_body(Body &b, const char *body_id, const char *switch_id, JsonO
     b.avail = Avail::UNAVAILABLE;
     return;
   }
+  // The water_heater's own state says whether a heater fires for this body now: `on`; `idle` is heat chosen but not
+  // firing, `off` no heat. So with pool and spa running at once, only the body being heated says so.
+  b.heating = !strcmp(body["state"] | "", "on");
   if (!number(a["temperature"], b.set)) b.set = NAN;
   if (!number(a["min_temp"], b.min)) b.min = NAN;
   if (!number(a["max_temp"], b.max)) b.max = NAN;
@@ -104,7 +105,7 @@ static void read_reading(Reading &r, const char *id, JsonObjectConst e, bool bin
 void PoolModel::trim_names(JsonObjectConst e) {
   static const char *const KEYS[] = {"pool_body", "pool_switch", "spa_body", "spa_switch", "feature_1", "feature_2",
                                      "feature_3", "feature_4", "reading_1", "reading_2", "reading_3", "reading_4",
-                                     "freeze", "heater_1", "heater_2"};
+                                     "freeze"};
   const char *names[sizeof(KEYS) / sizeof(KEYS[0])];
   int n = 0;
   for (const char *key : KEYS) {
@@ -149,11 +150,6 @@ void PoolModel::read(JsonObjectConst data) {
   }
   trim_names(e);
   read_reading(freeze, ids.freeze, e["freeze"], true);
-  for (int i = 0; i < 2; ++i) read_reading(heater[i], ids.heater[i], e[HEATER_KEY[i]], true);
-  // A body heats while it runs and a chosen heater runs. On a shared system only one body runs at a time.
-  const bool any_heater = (heater[0].avail == Avail::OK && heater[0].on) || (heater[1].avail == Avail::OK && heater[1].on);
-  pool.heating = pool.on && any_heater;
-  spa.heating = spa.on && any_heater;
 }
 
 }  // namespace esphome::pentair_pool

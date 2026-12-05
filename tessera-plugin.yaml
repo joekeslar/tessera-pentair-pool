@@ -69,7 +69,5 @@ tiles:
       - { id: label_4, kind: text, group: group_status, label: opt_label_4 }
       - { id: freeze, kind: entity, domains: [binary_sensor], matches: [freeze], group: group_status,
           label: opt_freeze, hint: opt_freeze_hint }
-      - { id: heater_1, kind: entity, domains: [binary_sensor], matches: [gas_heater, solar_heater, heater],
-          group: group_status, label: opt_heater_1, hint: opt_heater_hint }
-      - { id: heater_2, kind: entity, domains: [binary_sensor], matches: [gas_heater, solar_heater, heater],
-          group: group_status, label: opt_heater_2 }
+      # Heating comes from each body's water_heater (its state is `on` while a heater fires for it): no heater options
+      # since 0.3.0. A tile that kept heater_1 / heater_2 values just ignores them.

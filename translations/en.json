@@ -52,9 +52,6 @@
     "opt_label_4": "Label 4",
     "opt_label_hint": "A short name for the reading, such as Air or Salt. Empty: the sensor's own name.",
     "opt_freeze": "Freeze protection",
-    "opt_freeze_hint": "Shows a warning while IntelliCenter protects the pool from frost.",
-    "opt_heater_1": "Heater 1",
-    "opt_heater_2": "Heater 2",
-    "opt_heater_hint": "The heater's running sensor, such as binary_sensor.gas_heater: the page shows when it heats."
+    "opt_freeze_hint": "Shows a warning while IntelliCenter protects the pool from frost."
   }
 }
