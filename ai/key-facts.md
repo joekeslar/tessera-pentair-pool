@@ -62,9 +62,10 @@ and the plugin's gaps is [`ideas/intellicenter-coverage.md`](enhancements/ideas/
   `homeassistant_espscreen/screen_manager/app/tile_icons.py`
 - **A screen's own icons** (Tessera `docs/ICONS.md`, found 2026-12-04): a person can add icons per screen in the editor,
   Screen settings, Icons, up to 500 in all, only on boards with more than 4 MB of flash. They go into the same icon
-  fonts a plugin draws from, so `hot-tub` would draw on a screen that took it. But the plugin rules still say "Icons
-  from Tessera's set only. Another codepoint shows as nothing" (FIRMWARE_API.md), and a plugin has no way to ask
-  which icons a screen has. So a plugin draws from the fixed set; a screen's own icon would need a fallback
+  fonts a plugin draws from. The plugin rules say "Icons from Tessera's set only. Another codepoint shows as
+  nothing" (FIRMWARE_API.md), but `ui::covers(ui::icon(cp), Font::ICON_SMALL)` (plugin API 0.9, in `plugin_api.h`)
+  says whether the screen's font has it. 0.2.2 uses it: the spa shows `hot-tub` (F0828) where the screen took it,
+  `bathtub` (F1818) elsewhere. Seen on the 7" 2026-12-05 after adding `hot-tub` there
 - `memory` per tile is at most 16384 bytes
 - `store_image.py` only draws the 10" from tile grids (`span` NxM), so a `full`-only tile gets the icon layout, and
   the icon hides the CYD. Instead, run the tool's `picture()` with `('first', theme)` shots for all three screens
@@ -93,6 +94,10 @@ and the plugin's gaps is [`ideas/intellicenter-coverage.md`](enhancements/ideas/
   (`place_dial`, `d = min(w, h)`). On the 7" taps land with the large dials, whole page and 3x3. If taps are lost later,
   cap `d` again
 - The screen's own log shows it: `let go N ms after LVGL heard the press` above ~400 ms means the screen is too busy.
+- **Bench warnings from Tessera's card header (2026-12-04, Tessera main `f49542e`):** the body card's back arrow and
+  title now stand on a white bar, and the bench flags them as `overlap[󰁍][a block]` and `overlap[<title>][a block]`:
+  30 warnings on 5 screens, the same without any plugin change. The plugin draws nothing there (the card draws only in
+  `c.parent`). Not ours; `--strict` stays at those warnings until Tessera fixes its bench or header
 
 ## Tessera app faults
 

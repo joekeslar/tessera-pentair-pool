@@ -12,7 +12,7 @@ same board in your terminal.
 
 | # | Name | Status | Completed | Notes |
 |---|------|--------|-----------|-------|
-| 001 | Foundation | 🔄 In Progress | — | Phase 4: 0.2.1 pushed, all tested on the 7"; next the repo URL in the app |
+| 001 | Foundation | 🔄 In Progress | — | Phase 4: 0.2.2 pushed (hot-tub icon), all tested on the 7"; next the repo URL in the app |
 
 ## 🔵 Not Started
 

@@ -22,6 +22,9 @@ static const uint32_t FAILED_S = 4;    // how long "Didn't respond" shows
 static const uint32_t ICON_POOL = 0xF0606, ICON_SPA = 0xF1818, ICON_THERMOMETER = 0xF050F, ICON_LIGHT = 0xF0335,
                       ICON_POWER = 0xF0425, ICON_CLEANER = 0xF070D, ICON_MINUS = 0xF0374, ICON_PLUS = 0xF0415,
                       ICON_SNOWFLAKE = 0xF0717, ICON_ALERT = 0xF0028, ICON_FIRE = 0xF0238;
+// The spa's better icon, a figure in a tub with steam. Not in Tessera's fixed set: only a screen that took it as one of
+// its own icons (Screen settings, Icons) has it, so the spa asks the font and keeps the bathtub elsewhere.
+static const uint32_t ICON_HOT_TUB = 0xF0828;
 
 static int lh(Font f) { return ui::line_height(f); }
 
@@ -212,7 +215,7 @@ void PoolPage::build(lv_obj_t *parent, int width, int height) {
   ui::set_text(air_icon_, ui::icon(ICON_THERMOMETER));
 
   make_body(pool_, ICON_POOL);
-  make_body(spa_, ICON_SPA);
+  make_body(spa_, ui::covers(ui::icon(ICON_HOT_TUB), Font::ICON_SMALL) ? ICON_HOT_TUB : ICON_SPA);
   for (int i = 0; i < 4; ++i) feature_[i] = make_key(root_, true, true, key_font_);
 
   layout(width, height);

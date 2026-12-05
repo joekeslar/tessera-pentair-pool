@@ -80,12 +80,9 @@ Proposed there (2026-12-03), not yet built:
   A heaterless body has no dial: the temperature large and a muted "No heater".
 - Done in 0.2.1 (2026-12-04): the whole page has its dial again, and every tile's dial fills its panel; taps land on
   the 7".
-- **Spa icon stays `bathtub`** (decided 2026-12-03). The better glyph, MDI `hot-tub` (F0828, a figure in a tub with
-  steam), is not in Tessera's fixed set (`screen_manager/app/tile_icons.py`), and a glyph outside it draws nothing.
-  Since 2026-12-04 a person can add `hot-tub` to a screen's own icons (Screen settings, Icons; boards over 4 MB), but
-  a plugin can't ask whether a screen has it, and the plugin rules allow only the fixed set (key-facts, "Full-page
-  tile"). Revisit if Tessera adds `hot-tub` to the fixed set, or gives plugins a way to ask for an icon with a
-  fallback; `bathtub` stays the fallback either way.
+- **Spa icon: `hot-tub` where the screen has it, else `bathtub`** (0.2.2, 2026-12-05). MDI `hot-tub` (F0828) is not
+  in Tessera's fixed set, but a person can add it to a screen's own icons (Screen settings, Icons; boards over 4 MB).
+  The plugin asks the font with `ui::covers()` (key-facts, "Full-page tile"). Seen on the 7".
 - **Header readings spread across the tile** (decided 2026-12-03): up to four, the first at the card's left edge, the
   last at its right, even gaps between; each one `MUTED` label ("Salt 3350 ppm", one colour), the air keeping its
   thermometer. Replaces today's single "·"-joined label (`air_`): one label per reading.

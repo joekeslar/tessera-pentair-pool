@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+- The spa shows the hot tub icon on a screen that has it among its own icons (Screen settings, Icons); elsewhere it
+  keeps the bathtub.
+
 ## 0.2.1
 - The whole-page tile shows the dial too, and on every tile the dial is as large as its panel allows.
 

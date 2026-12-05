@@ -28,7 +28,7 @@ struct Pending {
 // One body's parts. `tall` is the panel form (name, big temperature, a row of keys); otherwise one row.
 struct BodyView {
   bool shown = false, tall = false;
-  uint32_t glyph = 0;   // the body's own icon: the pool or the bathtub
+  uint32_t glyph = 0;   // the body's own icon: the pool, the hot tub or the bathtub
   lv_obj_t *icon = nullptr, *name = nullptr, *temp = nullptr, *sub = nullptr, *set = nullptr;
   Key power, minus, plus, source;
   int nx = 0, ny = 0, nw = 0, nh = 0;   // the icon and name: steps the heat source where there is no source key

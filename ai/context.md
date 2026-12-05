@@ -1,5 +1,5 @@
 # Pentair pool — Current Context
-**Last updated:** 2026-12-04 — 0.2.1 pushed; 10 s timeout and name tap work on the 7"; only the repo URL is left.
+**Last updated:** 2026-12-05 — 0.2.2 (hot-tub icon where the screen has it) seen on the 7" and pushed.
 
 > **How to maintain this file — it is a SNAPSHOT, not a log.**
 > Claude reads this at the start of every session, so every line has a recurring cost.

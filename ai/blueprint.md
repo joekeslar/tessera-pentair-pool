@@ -284,7 +284,7 @@ The plugin has no palette or fonts of its own. It uses Tessera's.
 | Pending | The key at `Tone::ACCENT` outline/fill at reduced strength plus "…"; never the on colour |
 | Warnings (freeze, unavailable, didn't respond) | `Tone::ALERT`; icons `snowflake`, `alert-circle`, `water-off` |
 | Surfaces | `theme::RAISED` for keys, `LINE` for dividers |
-| Icons | `pool` (plugin, pool), `bathtub` (spa), `thermometer` (air), `fire` (heating), `weather-sunny` (solar source), `lightbulb` (light feature), `power` (switch feature), `robot-vacuum` (a feature named cleaner), `minus` / `plus`, `snowflake`, `alert-circle` |
+| Icons | `pool` (plugin, pool), `hot-tub` where the screen has it, else `bathtub` (spa), `thermometer` (air), `fire` (heating), `weather-sunny` (solar source), `lightbulb` (light feature), `power` (switch feature), `robot-vacuum` (a feature named cleaner), `minus` / `plus`, `snowflake`, `alert-circle` |
 
 ---
 

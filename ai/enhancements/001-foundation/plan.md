@@ -223,4 +223,10 @@ then on the real screen.
 - On the 7" with the large dials (whole page and 3x3) the user confirmed taps land; 0.2.1 pushed
 - 10 s timeout tested on the 7" by the user: works (pending, back, "Didn't respond")
 - Name tap tested on the 7" by the user: opens the body's card
+
+### 2026-12-04/05 — privacy pass, app faults, 0.2.2
+- History rewritten twice and force-pushed: the neighbourhood (the controller's name) and the bedroom screen's name
+  are gone from every commit. App faults re-checked (key-facts): Fill from a device still fills little; label wipe fixed
+- 0.2.2: the spa shows `hot-tub` where the screen took it among its own icons (`ui::covers`), else `bathtub`. Seen on
+  the 7". Bench: 30 warnings from Tessera's new card header, not this plugin (key-facts, "Drawing cost on the 7-inch")
 - Next: the repo URL in the app (repo is private: public or not is the user's call), then close out 001
