@@ -232,3 +232,11 @@ then on the real screen.
 - 0.2.2: the spa shows `hot-tub` where the screen took it among its own icons (`ui::covers`), else `bathtub`. Seen on
   the 7". Bench: 30 warnings from Tessera's new card header, not this plugin (key-facts, "Drawing cost on the 7-inch")
 - Next: the repo URL in the app (repo is private: public or not is the user's call), then close out 001
+
+### 2026-12-05 — release and repo URL
+- History checked again before going public: no personal data (commits use the noreply address; the name is only in
+  LICENSE). `gh repo edit --visibility public` refused (403, the token has no admin right): the user does it in
+  GitHub's Settings
+- Tag `v0.3.0` and GitHub release 0.3.0 published. The app's link: `https://github.com/joekeslar/tessera-pentair-pool`
+  (Plugins, Add with a link); with a release it takes the newest release. The screen should then use the linked copy,
+  not the config folder's (same id)

@@ -52,7 +52,7 @@
 
 - 7B touch can be dead after a restart (suspect: GT911 at boot, Tessera issue 257); not this plugin's
 - One `Reset Reason: Other Watchdog` after the 2026-12-01 05:09 restart; cause unknown, watch for another
-- Repo is private (github.com/joekeslar/tessera-pentair-pool): the app may need it public
+- Repo is still private: `gh`'s token can't change visibility (403), so the user makes it public in GitHub's Settings; then add `https://github.com/joekeslar/tessera-pentair-pool` in the app (Plugins, Add with a link)
 - CYD, whole page, a body unavailable: "Unavailable" is cut to "Unavaila…" inside the small ring (since 0.2.1's large dials)
 - Fill from a device barely works on bare IntelliCenter ids (Tessera app); write-ups on hold → key-facts, "Tessera app faults"
 
@@ -60,7 +60,7 @@
 
 ## What's Next
 
-- [ ] 001 Phase 4: add the repo URL in the app (repo private: make it public?), then close out 001
+- [ ] 001 Phase 4: the user makes the repo public, adds the link in the app and moves the screen off the config folder copy; then close out 001
 
 ---
 
@@ -73,6 +73,7 @@
 - The plugins repo (rules, docs, tools) is `../core-code/tessera-plugins`, not `../tessera-plugins` as `AGENTS.md` says
 - Check: `python3 ../core-code/tessera-plugins/tools/check.py .` — Homebrew's Python lacks PyYAML; use `../core-code/tessera-plugins/tools/.cache/preview-venv/bin/python`
 - Bench: `python3 ../core-code/tessera-plugins/tools/preview.py . --strict` (`--board cyd` for a quick round; run in background). If it says `esphome` is missing although setup says Ready, the venv has a stale path: delete `tools/.cache/preview-venv` and run `--setup` again
+- Release: since 0.3.0 a linked screen takes the newest **GitHub release**, so each version also gets a tag `vX.Y.Z` and `gh release create` with its CHANGELOG entry as notes
 - On the screen: a test folder, HA config mounted at `/Volumes/config` → `tessera-plugins/pentair_pool/`. Copy with `cp` (rsync fails on the Samba share), then **Build again** in the app. After a manifest change, reload the editor page fully (it keeps the old options and pictures). Whether a build landed: the screen's `sensor.<screen>_firmware` in HA goes unavailable and back at each install Copy every release there with the push. **Never run `esphome` against `/Volumes/config/esphome`**: it refreshes the shared `.esphome/packages` cache over Samba and half-deletes it (2026-11-24)
 - The release changelog is `CHANGELOG.md`; the framework's lowercase `changelog.md` is not used (same file on macOS)
 
