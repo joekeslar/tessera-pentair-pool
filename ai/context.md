@@ -52,7 +52,7 @@
 
 - 7B touch can be dead after a restart (suspect: GT911 at boot, Tessera issue 257); not this plugin's
 - One `Reset Reason: Other Watchdog` after the 2026-12-01 05:09 restart; cause unknown, watch for another
-- A body without a heater (no `water_heater`) shows "-- Unavailable" → [`ideas/intellicenter-coverage.md`](enhancements/ideas/intellicenter-coverage.md)
+- A body without a heater (no `water_heater`) shows "-- Unavailable"; any heater firing marks every running body as heating → 002
 - Repo is private (github.com/joekeslar/tessera-pentair-pool): the app may need it public
 - Fill from a device barely works on bare IntelliCenter ids, and gives both heater slots one entity (Tessera app); write-ups on hold → key-facts, "Tessera app faults"
 
@@ -61,6 +61,7 @@
 ## What's Next
 
 - [ ] 001 Phase 4: add the repo URL in the app (repo private: make it public?), then close out 001
+- [ ] 002 IntelliCenter coverage: planned → [`ai/enhancements/002-intellicenter-coverage/plan.md`](enhancements/002-intellicenter-coverage/plan.md)
 
 ---
 

@@ -1,4 +1,6 @@
-# Idea: cover the whole IntelliCenter integration
+# Research: cover the whole IntelliCenter integration
+
+> Promoted to enhancement 002 on 2026-12-05: the work is in [`plan.md`](plan.md). Kept here as the research behind it.
 
 **Why:** the plugin was shaped on the maker's own pool. The integration (`dwradcliffe/intellicenter` v2.0.0, read in
 full 2026-12-03, commit `dda2983`) makes more kinds of entity and more shapes of pool than that one. Other owners will

@@ -1,0 +1,128 @@
+# Enhancement 002 — IntelliCenter coverage
+
+**Type:** Enhancement
+**Status:** Not started
+**Started:** —
+**Completed:** —
+**Release:** 0.3.0 (the tile's options change)
+
+---
+
+## What & Why
+
+The plugin was shaped on the maker's own pool. Other IntelliCenter owners have pools without heaters, bodies with
+their own names, pool and spa running at once, and other features. Today a heaterless body says "-- Unavailable", and
+any chosen heater firing marks **every** running body as heating, which is wrong on a system where the two bodies run
+at once. This makes the plugin honest on the pools it wasn't built on.
+
+The research behind it (the whole integration read 2026-12-03, every entity it makes, the gaps by weight and the
+design decisions) is in [`research.md`](research.md), promoted from `ideas/intellicenter-coverage.md`. The entity
+details are in [`key-facts.md` → IntelliCenter entities](../../key-facts.md#intellicenter-entities).
+
+---
+
+## Scope
+
+**In scope** (research.md gaps 1-6):
+1. **Heating per body** (gap 2): a body heats when its own `water_heater` is `on`. The two Heater options go
+2. **A body without a heater** (gap 1): the body option also takes the body's temperature `sensor`; such a body shows
+   its temperature and "No heater", with no dial, Set or heat source, on the tile and the card
+3. **Bodies named by the owner** (gap 3): the panels and the card's title take the body's own name, trimmed of the
+   controller's words; "Pool" / "Spa" only when there is none
+4. **Feature icons by kind** (gap 4): by the feature's name, from the fixed set, or a screen's own icon with a fallback
+5. **Spec and docs** (gap 5): drop the Service/Timeout warning and `climate`; add heaterless bodies and owners' names
+6. **Bench** (gap 6): `preview.yaml` examples for a heaterless pool, both bodies heating at once, and IntelliChem readings
+
+**Out of scope (deferred):**
+- Light colours and shows (spec §6.6), pump detail (§6.4): later, as research.md says
+- A "Heat idle" / "Running" line under the temperature (research.md, "Line under the temperature"): the tile now says
+  "Set 90°" there (0.2.0). Revisit after this if it is missed
+- More than four feature keys (decided 2026-12-03: four), 7+ heaters in `operation_list` (rare)
+- Fixing Fill from a device: the app's (key-facts, "Tessera app faults"). Dropping the Heater options removes the one
+  place it fills wrongly here
+
+---
+
+## Approach
+
+**Heating** (`pool_model.cpp`, `read()`): `heating = on && water_heater state == "on"`. The `water_heater`'s state is
+`off` / `idle` / `on` (key-facts). Drop `heater_1` / `heater_2` from the manifest, `Entities`, `read()`, `trim_names`
+and `en.json`. That leaves 20 options of the 24 and less data per tile. A tile that kept heater values just ignores them.
+
+**No heater.** The body options become `domains: [water_heater, sensor]` (no new option: the person picks
+`sensor.<body>_last_temp` where there is no `water_heater`). `Body` gets `bool heater`: false when the chosen entity
+is a `sensor`, whose state is the temperature and whose `unit_of_measurement` is the unit (add it to the option's
+`attributes`). `place_tall` / `place_row` then lay out no dial, no Set row and no heat source; the temperature large
+with a muted "No heater" under it. The card does the same and keeps only On/Off. The page never sends a
+`water_heater` action for such a body.
+
+**Names.** `trim_names` already finds the controller's words; it also trims the body switch's name (or the
+water_heater's) into `Body::name`. The panel's name label and `open_card`'s title take it; empty → `pool` / `spa` from
+`en.json`. Long names cut with an ellipsis (`ui::set_text` on a fixed width).
+
+**Feature icons.** A small table of words in the feature's name → icon: light / lights → `lightbulb` (already),
+clean → `robot-vacuum` (already), blower / air → `fan`, waterfall → `waterfall` else `water`, fountain → `fountain`
+else `water`, jets / spa jets → `water`, bubbler → `water`, pump → `water-pump` else `power`, sprinkler → `sprinkler`,
+group → `lightbulb-group` only for lights. Icons outside the fixed set go through `ui::covers()` with a fixed-set
+fallback, as the hot tub does (0.2.2). Everything else: `power`.
+
+**Does this touch a critical path?** Yes. Which body shows "Heating", and never a `water_heater` action toward a
+`sensor` (blueprint §9). Both are checked on the bench with `preview.yaml` cases and on the 7".
+
+**What the maker's pool can test:** both bodies have heaters, so the heaterless case is tried on the 7" by choosing
+`sensor.pool_last_temp` as the pool body for a while. Heating per body is tried by heating the spa only.
+
+**Before starting** (CLAUDE.md, "When picking up a Not Started enhancement"): check what changed since 2026-12-05,
+above all Tessera's plugin API and the card header (key-facts), and that the tile still has room for the options.
+
+---
+
+## Task Checklist
+
+> Each phase leaves the plugin passing `check.py` and the bench at no warnings of its own (Tessera's card header gives
+> 30 of its own today: key-facts, "Drawing cost on the 7-inch").
+
+### Phase 1 — Heating per body
+- [ ] `read()`: a body heats when it is on and its `water_heater` state is `on`
+- [ ] Remove `heater_1` / `heater_2`: manifest, `Entities`, `Reading heater[2]`, `trim_names`, `en.json`, README
+- [ ] `preview.yaml`: both bodies heating; one heating while the other runs idle
+- [ ] Bench; on the 7": heat the spa only, and only the spa says Heating
+
+### Phase 2 — A body without a heater
+- [ ] Body options take `sensor` too (`domains`, `unit_of_measurement` in `attributes`); option hints say so
+- [ ] `Body::heater`; read a `sensor`'s state as the temperature
+- [ ] Tile and card: no dial, no Set, no heat source; "No heater" (`en.json`); no `water_heater` action
+- [ ] `preview.yaml`: a heaterless pool
+- [ ] Bench; on the 7": `sensor.pool_last_temp` as the pool body, then back
+
+### Phase 3 — Bodies named by the owner
+- [ ] `Body::name` from the switch's (or water_heater's) name, trimmed; fallback `pool` / `spa`
+- [ ] The panel's name and the card's title (`open_card`) take it; cut to fit
+- [ ] `preview.yaml`: owners' names ("Lap Pool", "Hot Tub"), one long
+- [ ] Bench
+
+### Phase 4 — Feature icons by kind
+- [ ] The word → icon table, with `ui::covers()` fallbacks for icons outside the fixed set
+- [ ] `preview.yaml`: a blower, a waterfall and a fountain among the features
+- [ ] Bench
+
+### Phase 5 — Spec, docs and release 0.3.0
+- [ ] `spec.md`: drop the Service/Timeout warning and `climate`; heaterless bodies, owners' names, heating per body
+- [ ] `blueprint.md`: the options (§5.1), the data (§5.3), the icon table; a changelog row
+- [ ] `preview.yaml`: an IntelliChem example (pH, ORP, a unitless water quality with its label)
+- [ ] README (the options), CHANGELOG `## 0.3.0`, `version: 0.3.0`, `store.png`
+- [ ] Bench on every default screen and the 7"; copy to the screen; on the 7", the whole page and 3x3; push
+
+---
+
+## Execution Log
+
+> **This is where per-session narrative detail lives** — not `ai/context.md`. At each checkpoint and at session end,
+> append a dated entry here: what was completed, exactly where things stopped, and what's next.
+
+### 2026-12-05 — Planned
+- Promoted from `ideas/intellicenter-coverage.md` (now [`research.md`](research.md)). Checked against the code:
+  heating is still `on && any_heater` (`pool_model.cpp`), so gap 2 holds. `open_card` takes a title (names to the
+  card). Icons: `fan`, `water`, `sprinkler`, `lightbulb-group` are in the fixed set; `waterfall`, `fountain`,
+  `water-pump` only as a screen's own
+- Next: Phase 1, after the "Before starting" check

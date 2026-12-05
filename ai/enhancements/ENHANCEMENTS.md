@@ -18,7 +18,7 @@ same board in your terminal.
 
 | # | Name | Status | Completed | Notes |
 |---|------|--------|-----------|-------|
-| — | — | — | — | — |
+| 002 | IntelliCenter coverage | 🔵 Not Started | — | Heating per body, heaterless bodies, owners' names, feature icons; release 0.3.0 |
 
 ## 💡 Ideas (parking lot)
 
@@ -28,7 +28,7 @@ same board in your terminal.
 
 | # | Name | Status | Completed | Notes |
 |---|------|--------|-----------|-------|
-| — | [intellicenter-coverage](ideas/intellicenter-coverage.md) | 💡 Idea | — | Heaterless bodies show Unavailable, heating per body, owner's body names; gaps against the whole integration |
+| — | ~~intellicenter-coverage~~ | 💡 Idea | — | Promoted to 002 (2026-12-05) |
 
 ## ✅ Complete
 

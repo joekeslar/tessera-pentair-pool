@@ -7,7 +7,7 @@
 Integration: **Pentair IntelliCenter** `dwradcliffe/intellicenter` **v2.0.0**, domain `intellicenter`, installed on the
 maker's HA as a **custom** Marketplace repository (not in the default catalog: it is added by URL). Earlier notes said
 `joyfulhouse/intellicenter`; that was wrong. Read in full 2026-12-03 (commit `dda2983`); the whole map of what it makes
-and the plugin's gaps is [`ideas/intellicenter-coverage.md`](enhancements/ideas/intellicenter-coverage.md).
+and the plugin's gaps is [`002-intellicenter-coverage/research.md`](enhancements/002-intellicenter-coverage/research.md).
 
 - Every entity has `OBJNAM` and `OBJTYPE` (`BODY/POOL`, `BODY/SPA`, `CIRCUIT/LIGHT`, `HEATER/GENERIC`, `PUMP/SPEED`…)
   and `Status`. Entity names are the IntelliCenter object's own name (`sname`); ids are bare (`switch.pool`). On the
