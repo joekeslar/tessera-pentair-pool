@@ -1,5 +1,5 @@
 # Pentair pool — Current Context
-**Last updated:** 2026-12-05 — 002 Phase 1 done: heating per body, Heater options gone; tested on the 7".
+**Last updated:** 2026-12-05 — 002 Phase 2 done: a body without a heater (its temperature sensor, "No heater"); tested on the 7".
 
 > **How to maintain this file — it is a SNAPSHOT, not a log.**
 > Claude reads this at the start of every session, so every line has a recurring cost.
@@ -52,7 +52,6 @@
 
 - 7B touch can be dead after a restart (suspect: GT911 at boot, Tessera issue 257); not this plugin's
 - One `Reset Reason: Other Watchdog` after the 2026-12-01 05:09 restart; cause unknown, watch for another
-- A body without a heater (no `water_heater`) shows "-- Unavailable" → 002 Phase 2
 - Repo is private (github.com/joekeslar/tessera-pentair-pool): the app may need it public
 - Fill from a device barely works on bare IntelliCenter ids, and gives both heater slots one entity (Tessera app); write-ups on hold → key-facts, "Tessera app faults"
 
@@ -61,7 +60,7 @@
 ## What's Next
 
 - [ ] 001 Phase 4: add the repo URL in the app (repo private: make it public?), then close out 001
-- [ ] 002 IntelliCenter coverage: Phase 1 done, next Phase 2 (heaterless bodies) → [`ai/enhancements/002-intellicenter-coverage/plan.md`](enhancements/002-intellicenter-coverage/plan.md)
+- [ ] 002 IntelliCenter coverage: Phases 1-2 done, next Phase 3 (owners' body names) → [`ai/enhancements/002-intellicenter-coverage/plan.md`](enhancements/002-intellicenter-coverage/plan.md)
 
 ---
 
@@ -74,7 +73,7 @@
 - The plugins repo (rules, docs, tools) is `../core-code/tessera-plugins`, not `../tessera-plugins` as `AGENTS.md` says
 - Check: `python3 ../core-code/tessera-plugins/tools/check.py .` — Homebrew's Python lacks PyYAML; use `../core-code/tessera-plugins/tools/.cache/preview-venv/bin/python`
 - Bench: `python3 ../core-code/tessera-plugins/tools/preview.py . --strict` (`--board cyd` for a quick round; run in background). If it says `esphome` is missing although setup says Ready, the venv has a stale path: delete `tools/.cache/preview-venv` and run `--setup` again
-- On the screen: a test folder, HA config mounted at `/Volumes/config` → `tessera-plugins/pentair_pool/`. Copy with `cp` (rsync fails on the Samba share), then **Build again** in the app. Copy every release there with the push. **Never run `esphome` against `/Volumes/config/esphome`**: it refreshes the shared `.esphome/packages` cache over Samba and half-deletes it (2026-11-24)
+- On the screen: a test folder, HA config mounted at `/Volumes/config` → `tessera-plugins/pentair_pool/`. Copy with `cp` (rsync fails on the Samba share), then **Build again** in the app. After a manifest change, reload the editor page fully (it keeps the old options and pictures). Whether a build landed: the screen's `sensor.<screen>_firmware` in HA goes unavailable and back at each install Copy every release there with the push. **Never run `esphome` against `/Volumes/config/esphome`**: it refreshes the shared `.esphome/packages` cache over Samba and half-deletes it (2026-11-24)
 - The release changelog is `CHANGELOG.md`; the framework's lowercase `changelog.md` is not used (same file on macOS)
 
 **Before you touch an area, read its section of [`key-facts.md`](key-facts.md):**

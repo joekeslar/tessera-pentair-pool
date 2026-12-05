@@ -17,10 +17,12 @@ tiles:
     # After the bench's own tap, on the CYD's glass (--board cyd): the spa's On key, the Cleaner key, the pool's name
     # (its heat source). On other screens these points fall elsewhere.
     then: [[0.866, 0.53], [0.385, 0.796], [0.125, 0.354]]
+  # A pool no heater serves: the integration makes no water_heater, so its temperature sensor is the body. Off, it
+  # shows its last reading, grey, and "No heater"; no dial, Set or heat source.
   - tile: pool
-    name: Pool only
+    name: Pool only, no heater
     sizes: [full]
-    options: { pool_body: water_heater.pool, pool_switch: switch.pool, feature_1: light.lights,
+    options: { pool_body: sensor.pool_last_temp, pool_switch: switch.pool, feature_1: light.lights,
                reading_1: sensor.air_sensor }
   - tile: pool
     name: Offline
@@ -31,12 +33,9 @@ tiles:
     sizes: [full]
 
 states:
-  # Pool only: the pool is off and shows its last temperature, grey. The spa runs and heats on gas.
-  water_heater.pool:
-    state: "off"
-    attributes: { friendly_name: Backyard Pool, current_temperature: 69, temperature: 90, min_temp: 4, max_temp: 104,
-                  operation_mode: Solar Pref, operation_list: ["off", Gas Heater, Solar Heater, Solar Pref],
-                  temperature_unit: "°F" }
+  # The heaterless pool's temperature (sensor.<body>_last_temp), and its switch, off.
+  sensor.pool_last_temp: { state: "69", attributes: { friendly_name: Backyard Pool Last Temp, unit_of_measurement: "°F" } }
+  # The spa runs and heats on gas.
   switch.pool: { state: "off", attributes: { friendly_name: Backyard Pool } }
   water_heater.spa:
     state: "on"

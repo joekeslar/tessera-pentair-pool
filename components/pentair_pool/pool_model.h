@@ -2,6 +2,7 @@
 // What the page knows of the pool, read from the entities the person chose. No LVGL here: parsing, availability and
 // (from Phase 3) pending commands, so the logic that keeps the page honest stays small and readable.
 #include <cstdint>
+#include <cstring>
 #include "esphome/components/smart_display/plugin_api.h"
 
 namespace esphome::pentair_pool {
@@ -20,7 +21,12 @@ struct Entities {
   char label[READINGS][65];   // the person's short name for a reading; empty: the entity's own
 };
 
+// Whether a body's chosen entity is its heater (a water_heater) or only its temperature (a sensor, for a body the
+// integration gives no water_heater because no heater serves it). Empty counts as a heater: nothing chosen, nothing shown.
+inline bool is_heater(const char *body_id) { return !*body_id || !strncmp(body_id, "water_heater.", 13); }
+
 // A body of water: the pool or the spa. A water_heater for the temperatures and the heat source, a switch for on/off.
+// A body without a heater has a temperature sensor instead: its temperature only, no setpoint, heat source or heating.
 struct Body {
   Avail avail = Avail::MISSING;   // of the water_heater
   Avail power = Avail::MISSING;   // of the switch
@@ -30,6 +36,7 @@ struct Body {
   char mode[24] = "";             // operation_mode: the heat source
   char modes[6][24] = {};         // operation_list
   uint8_t mode_count = 0;
+  bool heater = true;             // a water_heater was chosen, not a temperature sensor
   bool heating = false;           // the water_heater's state is `on`: a heater fires for this body now
 };
 

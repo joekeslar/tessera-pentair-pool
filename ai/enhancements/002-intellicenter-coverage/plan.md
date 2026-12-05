@@ -91,11 +91,13 @@ above all Tessera's plugin API and the card header (key-facts), and that the til
 - [x] On the 7": heat the spa only, and only the spa says Heating (the user, 2026-12-05)
 
 ### Phase 2 — A body without a heater
-- [ ] Body options take `sensor` too (`domains`, `unit_of_measurement` in `attributes`); option hints say so
-- [ ] `Body::heater`; read a `sensor`'s state as the temperature
-- [ ] Tile and card: no dial, no Set, no heat source; "No heater" (`en.json`); no `water_heater` action
-- [ ] `preview.yaml`: a heaterless pool
-- [ ] Bench; on the 7": `sensor.pool_last_temp` as the pool body, then back
+- [x] Body options take `sensor` too (`domains`, `unit_of_measurement` in `attributes`); labels and hints say so
+- [x] `Body::heater`; read a `sensor`'s state as the temperature (`is_heater()`: known from the id at layout)
+- [x] Tile and card: no dial, no Set, no heat source; "No heater" (`en.json`); no `water_heater` action
+  (`tap_step`, `send_set`, `tap_source` refuse)
+- [x] `preview.yaml`: "Pool only" became "Pool only, no heater" (8-page limit)
+- [x] Bench
+- [x] On the 7": `sensor.pool_last_temp` as the pool body, then back (the user, 2026-12-05)
 
 ### Phase 3 — Bodies named by the owner
 - [ ] `Body::name` from the switch's (or water_heater's) name, trimmed; fallback `pool` / `spa`
@@ -139,3 +141,14 @@ above all Tessera's plugin API and the card header (key-facts), and that the til
 - Copied to the screen (version still 0.2.2: 0.3.0 at the end of 002)
 - On the 7" the user confirmed: only the heating body says Heating. Phase 1 done, pushed
 - Next: Phase 2 (a body without a heater); first look at what plugin API 0.32 brought
+
+### 2026-12-05 — Phase 2
+- Plugin API 0.32: `check.py` reads it from the app's manifest module; Tessera's GitHub `main` still says 0.31. Likely
+  Tessera's dev. Nothing for this plugin (it declares 0.26)
+- A body option may be a `sensor` (heaterless body). `is_heater(id)` decides at layout: no dial, no −/Set/+, no heat
+  source, on tile, row and card; "No heater" under the temperature; heater actions refused. Bench: only the 30
+  card-header warnings. The bench's card can't show a heaterless body (its card tap is on the first example)
+- Copied to the screen. First try showed the dark dial and "Unavailable": the editor page was stale (old option
+  label, sensors not offered) and the screen not yet rebuilt (its firmware entity's last restart was before the copy).
+  After a full page reload and Build again it works: temperature, "No heater", the card with On/Off only. Pushed
+- Next: Phase 3, bodies named by the owner

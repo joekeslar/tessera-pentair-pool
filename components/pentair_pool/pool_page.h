@@ -42,6 +42,7 @@ struct BodyView {
   // "Heating" with its flame (ALERT red) in the dial's opening, or under the temperature: only while it heats.
   lv_obj_t *heat_icon = nullptr, *heat = nullptr;
   bool heat_ok = false;   // placed: the panel has room for it (a row says "Heating" on its line instead)
+  bool heater = true;     // a water_heater, not a temperature sensor: no dial, steps or heat source without one
   bool steps = true;      // [-] Set [+] and the heat source: on the card and in a row; the tile's panel only shows
   bool dragging = false;   // a finger on the card's dial: `drag` is where it stands, not yet sent
   int drag = 0;

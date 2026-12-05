@@ -37,16 +37,18 @@ tiles:
     # One IntelliCenter device has all of these; Fill from a device finds the ones whose id ends in a matching word.
     from_device: true
     options:
-      - { id: pool_body, kind: entity, domains: [water_heater], matches: [pool], label: opt_pool_body,
+      # A body's water_heater, or for a body no heater serves (the integration makes no water_heater then) its
+      # temperature sensor, sensor.<body>_last_temp: the page then shows the temperature and "No heater".
+      - { id: pool_body, kind: entity, domains: [water_heater, sensor], matches: [pool], label: opt_pool_body,
           hint: opt_pool_body_hint,
           attributes: [current_temperature, temperature, min_temp, max_temp, operation_mode, operation_list,
-                       temperature_unit] }
+                       temperature_unit, unit_of_measurement] }
       - { id: pool_switch, kind: entity, domains: [switch], matches: [pool], label: opt_pool_switch,
           hint: opt_pool_switch_hint }
-      - { id: spa_body, kind: entity, domains: [water_heater], matches: [spa], label: opt_spa_body,
+      - { id: spa_body, kind: entity, domains: [water_heater, sensor], matches: [spa], label: opt_spa_body,
           hint: opt_spa_body_hint,
           attributes: [current_temperature, temperature, min_temp, max_temp, operation_mode, operation_list,
-                       temperature_unit] }
+                       temperature_unit, unit_of_measurement] }
       - { id: spa_switch, kind: entity, domains: [switch], matches: [spa], label: opt_spa_switch }
       - { id: feature_1, kind: entity, domains: [switch, light], group: group_features, label: opt_feature_1,
           hint: opt_feature_hint }

@@ -301,6 +301,8 @@ void PoolPage::layout(int w, int h) {
   const auto &ids = model_.ids;
   pool_.shown = card_body_ != 1 && (*ids.pool_body || *ids.pool_switch);
   spa_.shown = card_body_ != 0 && (*ids.spa_body || *ids.spa_switch);
+  pool_.heater = is_heater(ids.pool_body);
+  spa_.heater = is_heater(ids.spa_body);
   // The card is the body alone: its keys, not the feature keys.
   int features = 0;
   for (int i = 0; i < 4; ++i) {
@@ -372,7 +374,7 @@ void PoolPage::layout(int w, int h) {
 // heat source keys at the bottom; the tile's panel only shows, and a tap on it opens the card.
 void PoolPage::place_tall(BodyView &v, int x, int y, int w, int h) {
   v.tall = true;
-  v.steps = card_body_ >= 0;
+  v.steps = card_body_ >= 0 && v.heater;   // without a heater nothing to set, on the card either
   v.heat_ok = false;
   const int iw = lh(Font::ICON_SMALL) + ui::px(6), pw = std::max(ui::mm(16), w / 4);
   place(v.icon, x, y + (key_h_ - lh(Font::ICON_SMALL)) / 2, iw, lh(Font::ICON_SMALL));
@@ -384,7 +386,12 @@ void PoolPage::place_tall(BodyView &v, int x, int y, int w, int h) {
   // dial where there is room for one.
   const int room = h - key_h_ - gap_ - (v.steps ? key_h_ + gap_ : 0);
   v.mx = x, v.my = y + key_h_ + gap_, v.mw = w, v.mh = room;
-  place_dial(v, x, y + key_h_ + gap_, w, room);
+  if (v.heater) {
+    place_dial(v, x, y + key_h_ + gap_, w, room);
+  } else {
+    v.dial = false;   // no setpoint to show: the temperature alone, with "No heater" under it
+    for (lv_obj_t *o : {v.ring, v.scale, v.knob, v.mark}) show(o, false);
+  }
   if (!v.dial) {
     const int hh = std::max(lh(Font::ICON_SMALL), lh(Font::BODY));
     const Font big = lh(Font::DIGITS) + lh(Font::BODY) <= room ? Font::DIGITS : Font::VALUE;
@@ -495,7 +502,7 @@ void PoolPage::place_dial(BodyView &v, int x, int y, int w, int h) {
 void PoolPage::place_row(BodyView &v, int x, int y, int w, int h) {
   v.tall = false;
   v.dial = false;
-  v.steps = true;
+  v.steps = v.heater;
   v.heat_ok = false;   // a row says "Heating" on its line
   for (lv_obj_t *o : {v.ring, v.scale, v.knob, v.mark, v.heat_icon, v.heat}) show(o, false);
   show(v.source.bg, false);
@@ -506,12 +513,16 @@ void PoolPage::place_row(BodyView &v, int x, int y, int w, int h) {
   int right = x + w - pw;
   place_key(v.power, right, ky, pw, kh, key_font_);
   const int sk = std::min(kh, ui::mm(large_ ? 8 : 7));   // -/+ as narrow as a finger allows
-  right -= gap_ + sk;
-  place_key(v.plus, right, ky, sk, kh, key_font_);
-  right -= set_w;
-  place(v.set, right, ky + (kh - lh(key_font_)) / 2, set_w, lh(key_font_));
-  right -= sk;
-  place_key(v.minus, right, ky, sk, kh, key_font_);
+  if (v.heater) {
+    right -= gap_ + sk;
+    place_key(v.plus, right, ky, sk, kh, key_font_);
+    right -= set_w;
+    place(v.set, right, ky + (kh - lh(key_font_)) / 2, set_w, lh(key_font_));
+    right -= sk;
+    place_key(v.minus, right, ky, sk, kh, key_font_);
+  } else {
+    for (lv_obj_t *o : {v.minus.bg, v.plus.bg, v.set}) show(o, false);
+  }
 
   const Font big = lh(Font::VALUE) <= h ? Font::VALUE : Font::HEADLINE;
   ui::set_font(v.temp, big);
@@ -643,7 +654,7 @@ void PoolPage::paint_body(BodyView &v, const Body &b, const char *name_key) {
   const bool row_heat = !v.tall && ok && b.heating;
   ui::set_text(v.icon, ui::icon(row_heat ? ICON_FIRE : v.glyph));
   ui::set_tone(v.icon, row_heat ? Tone::ALERT : Tone::NORMAL, theme::INK);
-  const bool heater = b.avail != Avail::MISSING;
+  const bool heater = v.heater && b.avail != Avail::MISSING;
   const float shown_set = v.dragging ? v.drag : v.p_set.active ? v.p_set.set : b.set;
   const std::string set = ok ? degrees(shown_set) : std::string("--");
 
@@ -665,6 +676,9 @@ void PoolPage::paint_body(BodyView &v, const Body &b, const char *name_key) {
   if (!ok) {
     ui::set_text(v.sub, plugin_->text("unavailable"));
     ui::set_tone(v.sub, Tone::ALERT, theme::MUTED);
+  } else if (!v.heater) {
+    ui::set_text(v.sub, plugin_->text("no_heater"));
+    ui::set_tone(v.sub, Tone::NORMAL, theme::MUTED);
   } else if (v.tall && !v.steps) {
     ui::set_text(v.sub, std::isfinite(shown_set) ? tessera::fill(plugin_->text("set"), "t", set) : std::string());
     ui::set_tone(v.sub, Tone::NORMAL, theme::MUTED);
@@ -878,6 +892,7 @@ void PoolPage::tap_power(int b) {
 }
 
 void PoolPage::tap_step(int b, int dir) {
+  if (!view(b).heater) return;   // a temperature sensor: never a water_heater action toward it
   const Body &m = model_body(b);
   const Pending &p = view(b).p_set;
   if (m.avail != Avail::OK || !std::isfinite(m.set)) {
@@ -937,6 +952,7 @@ void PoolPage::want_set(int b, float want) {
 
 void PoolPage::send_set(int b) {
   BodyView &v = view(b);
+  if (!v.heater) return;
   Pending &p = v.p_set;
   p.dirty = false;
   p.sent = now();
@@ -949,6 +965,10 @@ void PoolPage::send_set(int b) {
 void PoolPage::tap_source(int b) {
   const Body &m = model_body(b);
   BodyView &v = view(b);
+  if (!v.heater) {
+    ESP_LOGI(TAG, "tap: no heater, no heat source");
+    return;
+  }
   if (m.avail != Avail::OK || !m.mode_count) {
     ESP_LOGI(TAG, "tap: the heater is not available or has no heat sources");
     return;

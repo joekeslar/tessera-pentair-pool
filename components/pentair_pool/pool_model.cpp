@@ -63,9 +63,17 @@ static void read_body(Body &b, const char *body_id, const char *switch_id, JsonO
   b = Body{};
   b.power = avail_of(switch_id, power);
   if (b.power == Avail::OK) b.on = !strcmp(power["state"] | "", "on");
+  b.heater = is_heater(body_id);
   b.avail = avail_of(body_id, body);
   if (b.avail != Avail::OK) return;
   JsonObjectConst a = body["attributes"];
+  // No heater: the sensor's state is the water's temperature, in its unit. Nothing to set, no heat source.
+  if (!b.heater) {
+    if (!number(body["state"], b.temp)) b.avail = Avail::UNAVAILABLE;
+    b.set = b.min = b.max = NAN;
+    copy(b.unit, sizeof(b.unit), a["unit_of_measurement"] | "");
+    return;
+  }
   // Without a water temperature the panel has nothing to say: unavailable, not a guessed 0°.
   if (!number(a["current_temperature"], b.temp)) {
     b.avail = Avail::UNAVAILABLE;
