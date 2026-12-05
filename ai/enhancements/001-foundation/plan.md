@@ -240,3 +240,4 @@ then on the real screen.
 - Tag `v0.3.0` and GitHub release 0.3.0 published. The app's link: `https://github.com/joekeslar/tessera-pentair-pool`
   (Plugins, Add with a link); with a release it takes the newest release. The screen should then use the linked copy,
   not the config folder's (same id)
+- The user made the repo public; the latest release and its manifest read without an account (checked)

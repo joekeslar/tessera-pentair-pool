@@ -52,7 +52,6 @@
 
 - 7B touch can be dead after a restart (suspect: GT911 at boot, Tessera issue 257); not this plugin's
 - One `Reset Reason: Other Watchdog` after the 2026-12-01 05:09 restart; cause unknown, watch for another
-- Repo is still private: `gh`'s token can't change visibility (403), so the user makes it public in GitHub's Settings; then add `https://github.com/joekeslar/tessera-pentair-pool` in the app (Plugins, Add with a link)
 - CYD, whole page, a body unavailable: "Unavailable" is cut to "Unavaila…" inside the small ring (since 0.2.1's large dials)
 - Fill from a device barely works on bare IntelliCenter ids (Tessera app); write-ups on hold → key-facts, "Tessera app faults"
 
@@ -60,7 +59,7 @@
 
 ## What's Next
 
-- [ ] 001 Phase 4: the user makes the repo public, adds the link in the app and moves the screen off the config folder copy; then close out 001
+- [ ] 001 Phase 4: repo public (2026-12-05); add `https://github.com/joekeslar/tessera-pentair-pool` in the app (Plugins, Add with a link), move the screen off the config folder copy; then close out 001
 
 ---
 
