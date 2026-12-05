@@ -243,3 +243,4 @@ then on the real screen.
 - The user made the repo public; the latest release and its manifest read without an account (checked)
 - Added with the link, the app said Test: the config folder copy (same id) covers a link (`listed()` in the app's `plugins.py`). Deleted it (it matched the repo); the Samba share kept two files, so the folder is renamed `.pentair_pool_gone`, which the app ignores (no manifest)
 - Community list: `gh` can't fork (403), so the user opens the PR adding `community/pentair_pool.yaml` to MaxGramser/tessera-plugins from GitHub's web editor; once merged the index follows each new GitHub release
+- PR [MaxGramser/tessera-plugins#77](https://github.com/MaxGramser/tessera-plugins/pull/77) opened 2026-12-05 (branch `community-pentair-pool` on the user's fork). CI waits for a maintainer's approval (first-time contributor); `build_index.py --entries` passes here
