@@ -31,6 +31,7 @@ struct Body {
   Avail avail = Avail::MISSING;   // of the water_heater
   Avail power = Avail::MISSING;   // of the switch
   bool on = false;
+  char name[64] = "";             // the owner's name for it, without the controller's words; empty: "Pool" / "Spa"
   float temp = 0, set = 0, min = 0, max = 0;
   char unit[8] = "";
   char mode[24] = "";             // operation_mode: the heat source

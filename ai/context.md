@@ -1,5 +1,5 @@
 # Pentair pool — Current Context
-**Last updated:** 2026-12-05 — 002 Phase 2 done: a body without a heater (its temperature sensor, "No heater"); tested on the 7".
+**Last updated:** 2026-12-05 — 002 Phase 3 done: bodies show the owner's name; tested on the 7".
 
 > **How to maintain this file — it is a SNAPSHOT, not a log.**
 > Claude reads this at the start of every session, so every line has a recurring cost.
@@ -53,6 +53,7 @@
 - 7B touch can be dead after a restart (suspect: GT911 at boot, Tessera issue 257); not this plugin's
 - One `Reset Reason: Other Watchdog` after the 2026-12-01 05:09 restart; cause unknown, watch for another
 - Repo is private (github.com/joekeslar/tessera-pentair-pool): the app may need it public
+- CYD, whole page, a body unavailable: "Unavailable" is cut to "Unavaila…" inside the small ring (since 0.2.1's large dials)
 - Fill from a device barely works on bare IntelliCenter ids, and gives both heater slots one entity (Tessera app); write-ups on hold → key-facts, "Tessera app faults"
 
 ---
@@ -60,7 +61,7 @@
 ## What's Next
 
 - [ ] 001 Phase 4: add the repo URL in the app (repo private: make it public?), then close out 001
-- [ ] 002 IntelliCenter coverage: Phases 1-2 done, next Phase 3 (owners' body names) → [`ai/enhancements/002-intellicenter-coverage/plan.md`](enhancements/002-intellicenter-coverage/plan.md)
+- [ ] 002 IntelliCenter coverage: Phases 1-3 done, next Phase 4 (feature icons by kind) → [`ai/enhancements/002-intellicenter-coverage/plan.md`](enhancements/002-intellicenter-coverage/plan.md)
 
 ---
 

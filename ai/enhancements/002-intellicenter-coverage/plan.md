@@ -100,10 +100,11 @@ above all Tessera's plugin API and the card header (key-facts), and that the til
 - [x] On the 7": `sensor.pool_last_temp` as the pool body, then back (the user, 2026-12-05)
 
 ### Phase 3 — Bodies named by the owner
-- [ ] `Body::name` from the switch's (or water_heater's) name, trimmed; fallback `pool` / `spa`
-- [ ] The panel's name and the card's title (`open_card`) take it; cut to fit
-- [ ] `preview.yaml`: owners' names ("Lap Pool", "Hot Tub"), one long
-- [ ] Bench
+- [x] `Body::name` from the switch's (or water_heater's) name, trimmed; fallback `pool` / `spa`
+- [x] The panel's name and the card's title (`open_card`) take it; cut to fit (a label's own dots)
+- [x] `preview.yaml`: "Lap Pool" (the heaterless example), a long name on Offline
+- [x] Bench
+- [x] On the 7": names unchanged ("Pool", "Spa"), the card's title the body's (the user, 2026-12-05)
 
 ### Phase 4 — Feature icons by kind
 - [ ] The word → icon table, with `ui::covers()` fallbacks for icons outside the fixed set
@@ -152,3 +153,13 @@ above all Tessera's plugin API and the card header (key-facts), and that the til
   label, sensors not offered) and the screen not yet rebuilt (its firmware entity's last restart was before the copy).
   After a full page reload and Build again it works: temperature, "No heater", the card with On/Off only. Pushed
 - Next: Phase 3, bodies named by the owner
+
+### 2026-12-05 — Phase 3
+- `Body::name` (64 B) from the switch's name, else the water_heater's (never a sensor's); `trim_names` trims it too;
+  panels and the card's title take it, "Pool" / "Spa" without one
+- Bug found on the bench: with one body only, its switch and water_heater carry the same name, so every word but the
+  last looked like the controller's ("Backyard Olympic … Diving Well" → "We"). Now the controller's words come from
+  *different* names only; one name alone is not trimmed
+- Seen in passing (not this phase): the CYD's whole-page ring cuts "Unavailable" to "Unavaila…" (0.2.1's large dials)
+- Copied to the screen; the user confirmed the 7": Pool and Spa, card titles match. Pushed
+- Next: Phase 4, feature icons by kind

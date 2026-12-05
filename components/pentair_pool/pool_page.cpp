@@ -646,7 +646,8 @@ void PoolPage::paint_status() {
 }
 
 void PoolPage::paint_body(BodyView &v, const Body &b, const char *name_key) {
-  ui::set_text(v.name, plugin_->text(name_key));
+  // The owner's name for the body, cut with dots where it is too long for its place; "Pool" / "Spa" without one.
+  ui::set_text(v.name, *b.name ? std::string(b.name) : std::string(plugin_->text(name_key)));
   ui::set_color(v.name, theme::INK);
   const bool ok = b.avail == Avail::OK;
   // The body's own icon: a panel has its own heating light ("Heating" and a red flame). A row has no room for the
@@ -906,8 +907,9 @@ void PoolPage::tap_step(int b, int dir) {
 void PoolPage::open_body(int b) {
   plugin_->card_ids = model_.ids;
   plugin_->card_body = b;
+  const Body &m = model_body(b);
   tessera::open_card(plugin_->plugin_id(), "body", b ? model_.ids.spa_body : model_.ids.pool_body, tile_,
-                     plugin_->text(b ? "spa" : "pool"));
+                     *m.name ? m.name : plugin_->text(b ? "spa" : "pool"));
 }
 
 // The card's dial under a finger: while it moves, the knob and "Set" follow it (nothing is sent); when it lets go, the

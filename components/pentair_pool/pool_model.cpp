@@ -61,6 +61,10 @@ static Avail avail_of(const char *id, JsonObjectConst e) {
 
 static void read_body(Body &b, const char *body_id, const char *switch_id, JsonObjectConst body, JsonObjectConst power) {
   b = Body{};
+  // The owner's name for the body (IntelliCenter names bodies freely: "Lap Pool", "Hot Tub"): the switch's, else the
+  // water_heater's. Never a temperature sensor's ("Pool Last Temp").
+  copy(b.name, sizeof(b.name), power["name"] | "");
+  if (!*b.name && is_heater(body_id)) copy(b.name, sizeof(b.name), body["name"] | "");
   b.power = avail_of(switch_id, power);
   if (b.power == Avail::OK) b.on = !strcmp(power["state"] | "", "on");
   b.heater = is_heater(body_id);
@@ -116,9 +120,13 @@ void PoolModel::trim_names(JsonObjectConst e) {
                                      "freeze"};
   const char *names[sizeof(KEYS) / sizeof(KEYS[0])];
   int n = 0;
+  // Each name once: a body's switch and water_heater carry the same name, and two copies of "Backyard Lap Pool" would
+  // make "Backyard Lap" look like the controller's words.
   for (const char *key : KEYS) {
     const char *name = e[key]["name"] | "";
-    if (*name) names[n++] = name;
+    bool seen = !*name;
+    for (int k = 0; k < n && !seen; ++k) seen = !strcmp(names[k], name);
+    if (!seen) names[n++] = name;
   }
   size_t prefix = 0;  // bytes of whole words, with the space after them, that every name starts with
   if (n >= 2) {
@@ -134,6 +142,8 @@ void PoolModel::trim_names(JsonObjectConst e) {
     const size_t len = strlen(name);
     if (prefix && len > prefix && !strncmp(name, names[0], prefix)) memmove(name, name + prefix, len - prefix + 1);
   };
+  trim(pool.name);
+  trim(spa.name);
   for (Feature &f : feature) trim(f.name);
   for (Reading &r : reading) trim(r.name);
 }

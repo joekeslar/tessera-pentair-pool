@@ -36,7 +36,8 @@ states:
   # The heaterless pool's temperature (sensor.<body>_last_temp), and its switch, off.
   sensor.pool_last_temp: { state: "69", attributes: { friendly_name: Backyard Pool Last Temp, unit_of_measurement: "°F" } }
   # The spa runs and heats on gas.
-  switch.pool: { state: "off", attributes: { friendly_name: Backyard Pool } }
+  # Owners name their bodies: "Lap Pool" shows without the controller's "Backyard".
+  switch.pool: { state: "off", attributes: { friendly_name: Backyard Lap Pool } }
   water_heater.spa:
     state: "on"
     attributes: { friendly_name: Backyard Spa, current_temperature: 96, temperature: 101, min_temp: 4, max_temp: 104,
@@ -59,5 +60,6 @@ states:
                   operation_mode: Solar Pref, operation_list: ["off", Gas Heater, Solar Heater, Solar Pref],
                   temperature_unit: "°F" }
   switch.pool_running: { state: "on", attributes: { friendly_name: Backyard Pool } }
-  water_heater.pool_offline: { state: unavailable, attributes: { friendly_name: Backyard Pool } }
-  switch.pool_offline: { state: unavailable, attributes: { friendly_name: Backyard Pool } }
+  water_heater.pool_offline: { state: unavailable, attributes: { friendly_name: Backyard Olympic Lap Pool and Diving Well } }
+  # A long name, cut with dots where it doesn't fit.
+  switch.pool_offline: { state: unavailable, attributes: { friendly_name: Backyard Olympic Lap Pool and Diving Well } }
