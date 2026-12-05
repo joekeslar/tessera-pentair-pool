@@ -59,7 +59,7 @@
 
 ## What's Next
 
-- [ ] 001 Phase 4: repo public (2026-12-05); add `https://github.com/joekeslar/tessera-pentair-pool` in the app (Plugins, Add with a link), move the screen off the config folder copy; then close out 001
+- [ ] 001 Phase 4: repo public and linked in the app (2026-12-05), folder copy deleted; check the Plugins page says Community 0.3.0 and the screen builds from the link; then close out 001
 
 ---
 
@@ -73,7 +73,7 @@
 - Check: `python3 ../core-code/tessera-plugins/tools/check.py .` — Homebrew's Python lacks PyYAML; use `../core-code/tessera-plugins/tools/.cache/preview-venv/bin/python`
 - Bench: `python3 ../core-code/tessera-plugins/tools/preview.py . --strict` (`--board cyd` for a quick round; run in background). If it says `esphome` is missing although setup says Ready, the venv has a stale path: delete `tools/.cache/preview-venv` and run `--setup` again
 - Release: since 0.3.0 a linked screen takes the newest **GitHub release**, so each version also gets a tag `vX.Y.Z` and `gh release create` with its CHANGELOG entry as notes
-- On the screen: a test folder, HA config mounted at `/Volumes/config` → `tessera-plugins/pentair_pool/`. Copy with `cp` (rsync fails on the Samba share), then **Build again** in the app. After a manifest change, reload the editor page fully (it keeps the old options and pictures). Whether a build landed: the screen's `sensor.<screen>_firmware` in HA goes unavailable and back at each install Copy every release there with the push. **Never run `esphome` against `/Volumes/config/esphome`**: it refreshes the shared `.esphome/packages` cache over Samba and half-deletes it (2026-11-24)
+- On the screen: from the **GitHub link** (Plugins, Add with a link; Community) since 2026-12-05: a new release reaches it as an update. A folder `/Volumes/config/tessera-plugins/pentair_pool` (HA config mounted) **covers the link** (the app lists a folder over a link, labelled Test): use one only to try work before a release, copied with `cp` (rsync fails on Samba), and delete it afterwards (the share can leave files behind: rename the folder, then the app ignores a folder without `tessera-plugin.yaml`). Then **Build again**; reload the editor page fully after a manifest change. Whether a build landed: the screen's `sensor.<screen>_firmware` in HA goes unavailable and back at each install. **Never run `esphome` against `/Volumes/config/esphome`**: it refreshes the shared `.esphome/packages` cache over Samba and half-deletes it (2026-11-24)
 - The release changelog is `CHANGELOG.md`; the framework's lowercase `changelog.md` is not used (same file on macOS)
 
 **Before you touch an area, read its section of [`key-facts.md`](key-facts.md):**

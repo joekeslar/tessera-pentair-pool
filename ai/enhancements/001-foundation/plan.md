@@ -241,3 +241,4 @@ then on the real screen.
   (Plugins, Add with a link); with a release it takes the newest release. The screen should then use the linked copy,
   not the config folder's (same id)
 - The user made the repo public; the latest release and its manifest read without an account (checked)
+- Added with the link, the app said Test: the config folder copy (same id) covers a link (`listed()` in the app's `plugins.py`). Deleted it (it matched the repo); the Samba share kept two files, so the folder is renamed `.pentair_pool_gone`, which the app ignores (no manifest)
