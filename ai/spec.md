@@ -76,9 +76,10 @@ light colours can wait.
 
 1. In Home Assistant, install the Pentair IntelliCenter integration from HACS and check that the pool's entities appear.
 2. In the Tessera app, add the **Pentair pool** plugin to a screen. The screen builds once.
-3. In **Layout**, add a page and place the **Pool** tile on it. It takes the whole page.
-4. In the tile's inspector, choose the **Pool** body (`water_heater`), the **Spa** body (or none), the **Air
-   temperature** sensor, and up to 4 **feature** circuits (`switch` / `light`).
+3. In **Layout**, add a page and place the **Pool** tile on it: the whole page, or 3 x 2 to 4 x 3 beside other tiles.
+4. In the tile's inspector, choose the **Pool** body (its `water_heater`, or for a body no heater serves its
+   temperature sensor), the **Spa** body (or none), up to 4 **readings** for the top line (air, solar, salt, …), and up
+   to 4 **feature** circuits (`switch` / `light`).
 5. The page draws at once with live values.
 
 ### Workflow 2 — Warm up the spa
@@ -98,30 +99,39 @@ light colours can wait.
 
 1. Glance at the page: water temperature for pool and spa (the "last temperature" when the pump is off, marked as
    such), air temperature, and what is running.
-2. A warning strip shows when the system is not in a normal state: freeze protection active, the system in Service or
-   Timeout mode, or the integration offline.
+2. A warning strip shows when the system is not in a normal state: freeze protection active, or the integration
+   offline. (IntelliCenter's Service and Timeout modes have no entity in the integration, so the page can't show them.)
 
 ---
 
 ## 6. Feature Requirements
 
 ### 6.1 Body panels (Pool, Spa)
+- The body's own name from IntelliCenter ("Lap Pool", "Hot Tub"), without the controller's name; "Pool" / "Spa"
+  without one
 - Water temperature, large. When the body is off, show the last known temperature and mark it as such ("Last 69°")
 - On/off control for the body
-- Heat setpoint with − and +, one degree per tap, within the limits the system reports
-- Heat source: one of what the system offers (for example Off, Gas Heater, Solar Heater, Solar Pref), changed from the
-  panel
-- A heating indicator that is lit only while the heater actually runs
+- Heat setpoint with − and +, one degree per tap, within the limits the system reports (on the body's card; the tile's
+  dial shows it)
+- Heat source: one of what the system offers (for example Off, Gas Heater, Solar Heater, Solar Pref), changed on the
+  body's card
+- A heating indicator that is lit only while a heater fires for **that** body (its `water_heater` is `on`), so pool
+  and spa running at once on their own pumps never both say it wrongly
+- A body no heater serves (the integration makes no `water_heater` for it): its temperature and "No heater", with no
+  setpoint or heat source
 - With no spa chosen, the pool panel uses the space
 
 ### 6.2 Feature row
 - Up to 4 keys for circuits the person chose: lights, cleaner, blower, waterfall and so on
 - Each key shows the circuit's name (from Home Assistant, shortened to fit), on or off, and a pending state while a
   change hasn't been confirmed
+- Each key's icon follows its name: a fan for a blower, water for jets, a waterfall, a fountain, a pump, a bulb for
+  lights (a screen's own icons where it has them, else the nearest in Tessera's set)
 
 ### 6.3 Status
-- Air temperature
-- Warning strip: freeze protection, system mode not Auto (Service or Timeout), integration unavailable
+- Up to 4 readings on the top line: air and solar temperatures, salt, chlorinator output, pH, … each with an optional
+  short label
+- Warning strip: freeze protection, integration unavailable
 
 ### 6.4 Pump (v1.1)
 - Whether the pump runs and, for a variable-speed pump, its RPM, watts and GPM. Read only
@@ -163,9 +173,9 @@ light colours can wait.
   The page shows what IntelliCenter reports and never assumes both are on
 - **Freeze protection:** when it's active, IntelliCenter may run equipment on its own. The page shows that it's running
   and why, and doesn't fight it
-- **Service / Timeout mode:** controls may not take effect. A warning strip says the system is not in Auto
 - **Setpoint limits:** − and + stop at the system's minimum and maximum
 - **Missing equipment:** no spa, no chlorinator, no feature circuits chosen. Those parts are hidden, not left empty
+- **A body without a heater:** its temperature and "No heater"; the page never sends a heater action toward it
 - **Small screens:** less important detail (heat source, the last-temperature label) gives way first. Controls stay at
   least a finger's width
 
@@ -177,7 +187,9 @@ light colours can wait.
 - Schedules: viewing or editing IntelliCenter schedules
 - Changing chemistry setpoints (pH/ORP targets), calibration, IntelliChlor output from the screen (shown only)
 - Pool cover control (it can hurt someone if it moves unseen). Revisit with a confirm flow
-- UltraTemp heat-pump cooling and presets (the `climate` entities)
+- UltraTemp heat-pump cooling and presets (the integration makes no `climate` entity: UltraTemp is one more heat
+  source in the list)
+- IntelliCenter's Service and Timeout modes (no entity to read them from)
 - Vacation mode, manual-operation priority and other system configuration switches
 - Light colour sync (`intellicenter.color_sync`, about 96 s and rare)
 - Smaller tiles (a 1x1 or 2x1 "pool temp" tile) and a top-bar item. Strong candidates for a later version
@@ -190,3 +202,4 @@ light colours can wait.
 | Version | Date | Summary |
 |---|---|---|
 | 1.0 | 2026-11-18 | Initial specification. Decided: single tap for body on/off, 4 feature keys, 10 s pending timeout, full page on the current Tessera release |
+| 1.1 | 2026-12-05 | Matched to the integration as it is (enhancement 002): heating per body from its `water_heater`, bodies without a heater, owners' body names, feature icons by name, up to 4 readings, tile sizes 3 x 2 to 4 x 3; the Service/Timeout warning and `climate` dropped (no such entities) |

@@ -113,10 +113,10 @@ above all Tessera's plugin API and the card header (key-facts), and that the til
 - [x] On the 7": the keys keep their icons (the user, 2026-12-05)
 
 ### Phase 5 — Spec, docs and release 0.3.0
-- [ ] `spec.md`: drop the Service/Timeout warning and `climate`; heaterless bodies, owners' names, heating per body
-- [ ] `blueprint.md`: the options (§5.1), the data (§5.3), the icon table; a changelog row
-- [ ] `preview.yaml`: an IntelliChem example (pH, ORP, a unitless water quality with its label)
-- [ ] README (the options), CHANGELOG `## 0.3.0`, `version: 0.3.0`, `store.png`
+- [x] `spec.md`: drop the Service/Timeout warning and `climate`; heaterless bodies, owners' names, heating per body
+- [x] `blueprint.md`: the options (§5.1), the data (§5.3), the icon table; a changelog row
+- [x] `preview.yaml`: an IntelliChem example (pH, ORP, a unitless water quality with its label)
+- [x] README (the options), CHANGELOG `## 0.3.0`, `version: 0.3.0`, `store.png`
 - [ ] Bench on every default screen and the 7"; copy to the screen; on the 7", the whole page and 3x3; push
 
 ---
@@ -173,3 +173,13 @@ above all Tessera's plugin API and the card header (key-facts), and that the til
 - Bench: only the card-header warnings; the Blower has a fan, the bench's waterfall and fountain fall back to water
 - Copied to the screen; the user confirmed the 7"'s keys look right. Pushed
 - Next: Phase 5, spec, docs and release 0.3.0
+
+### 2026-12-05 — Phase 5
+- spec.md 1.1 (heating per body, heaterless bodies, owners' names, feature icons, 4 readings, tile sizes; the
+  Service/Timeout warning and `climate` gone); blueprint.md 1.6 (§5.1 the 20 options, §5.2/§5.3, feature icon table,
+  the Heating decision); README and CHANGELOG 0.3.0; version 0.3.0
+- `preview.yaml`: IntelliChem pH, ORP and water quality on the heaterless example. A label that already says the unit
+  ("pH") now takes it off the value ("pH 7.4", not "pH 7.4 pH")
+- Bench `--strict` on the 4 default screens and waveshare7b: only Tessera's card-header warnings (24 + 6). New
+  `store.png`. Copied to the screen
+- Next: the user's look on the 7" (whole page and 3x3), then push and close 002

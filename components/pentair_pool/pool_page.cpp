@@ -622,7 +622,9 @@ void PoolPage::paint_status() {
     const Reading &r = model_.reading[i];
     if (card_body_ >= 0 || r.avail == Avail::MISSING) continue;
     const char *label = *model_.ids.label[i] ? model_.ids.label[i] : r.name;
-    const std::string value = r.avail == Avail::OK ? reading_value(r.value, r.unit) : std::string("--");
+    // A label that already says the unit ("pH") takes it off the value: "pH 7.4", not "pH 7.4 pH".
+    const char *unit = strcasecmp(label, r.unit) ? r.unit : "";
+    const std::string value = r.avail == Avail::OK ? reading_value(r.value, unit) : std::string("--");
     text[i] = *label ? tessera::fill(tessera::fill(plugin_->text("reading"), "l", label).c_str(), "t", value) : value;
     width[i] = ui::text_width(text[i], Font::BODY) + ui::px(2);
     total += width[i];

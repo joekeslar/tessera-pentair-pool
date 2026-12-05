@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+- Heating per body: a body shows Heating only while a heater fires for it (its own water heater is on), so a pool and
+  spa running at once no longer both say it. The two Heater options are gone; a tile that had them just ignores them.
+- A pool or spa no heater serves: choose its temperature sensor (such as `sensor.pool_last_temp`) as the body. It shows
+  the temperature and "No heater", with no dial, set temperature or heat source.
+- The pool and spa take their own names from your IntelliCenter, on the tile and as the card's title.
+- Feature keys get icons by their names: lights, blower, jets, waterfall, fountain, pump, sprinkler, cleaner.
+- A reading whose label already says its unit drops it: "pH 7.4", not "pH 7.4 pH".
+
 ## 0.2.2
 - The spa shows the hot tub icon on a screen that has it among its own icons (Screen settings, Icons); elsewhere it
   keeps the bathtub.

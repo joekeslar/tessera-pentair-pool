@@ -22,7 +22,7 @@ builds into its firmware, plus a manifest the Tessera app reads.
 | Plugin API | `api: "0.26"` | 0.25 for a tile that is only the whole page, 0.26 for 24 options, `from_device`, `matches`/`device_class` on entity options. The release (Tessera 0.4.98) has 0.28 |
 | Language | C++ (ESPHome component), Python `__init__.py` from the template | No timers, tasks or LVGL handlers: `on_state` / `on_tick` / `on_tap` only |
 | UI | LVGL through `tessera::ui` | Theme roles, `tessera::Font`, `ui::mm()`/`ui::px()`, Tessera's icon set |
-| Backend | Home Assistant + the **Pentair IntelliCenter** integration (HACS) | No server, fetch or network of our own |
+| Backend | Home Assistant + the **Pentair IntelliCenter** integration (Marketplace, formerly HACS) | No server, fetch or network of our own |
 | Data in | Tile options of kind `entity`, sent by the Tessera app in `on_state` under `entities` | Live: resent on every change |
 | Data out | `tessera::action(service, entity, fields)` | Every service listed in `permissions.home_assistant_actions` |
 | Storage | None | All state is Home Assistant's. No `plugin.yaml` entities in v1 |
@@ -109,25 +109,25 @@ Every key is at least `ui::mm(7)` across, with `ui::px()` gaps so neighbours don
 ### 5.1 Tile options (manifest, `tiles[0].options`)
 
 `from_device: true`: the inspector's **Fill from a device** picks the IntelliCenter device and fills every option it
-has an entity for. `matches` is matched only as `_<word>` at the end of an id, so it fills on installs whose ids carry
-the device name (`switch.backyard_pool`). On installs with bare ids (`switch.pool`, the maker's) it fills only
-salt, chlorinator output and the gas heater (in both heater slots): the person picks the rest (key-facts,
-"IntelliCenter entities"). Features are grouped
-under "Feature keys", the air, freeze and heater sensors under "Status".
+has an entity for. `matches` is matched only as `_<word>` at the end of an id, so on installs with bare ids
+(`switch.pool`, the maker's) it fills only what ends that way (salt, chlorinator output): the person picks the rest
+(key-facts, "IntelliCenter entities"). Features are grouped under "Feature keys", readings and freeze under "Status".
 
 | Option id | kind | domains | matches / device_class | attributes read |
 |---|---|---|---|---|
-| `pool_body` | entity | `water_heater` | `[pool]` | `current_temperature, temperature, min_temp, max_temp, operation_mode, operation_list, temperature_unit` |
+| `pool_body` | entity | `water_heater, sensor` | `[pool]` | `current_temperature, temperature, min_temp, max_temp, operation_mode, operation_list, temperature_unit, unit_of_measurement` |
 | `pool_switch` | entity | `switch` | `[pool]` | — |
-| `spa_body` | entity | `water_heater` | `[spa]` | as `pool_body` |
+| `spa_body` | entity | `water_heater, sensor` | `[spa]` | as `pool_body` |
 | `spa_switch` | entity | `switch` | `[spa]` | — |
-| `air` | entity | `sensor` | `device_class: [temperature]`, `[air_sensor]` | `unit_of_measurement` |
-| `freeze` | entity | `binary_sensor` | `[freeze]` | — |
-| `heater_1`, `heater_2` | entity | `binary_sensor` | `[gas_heater, solar_heater, heater]` | — |
 | `feature_1` … `feature_4` | entity | `switch, light` | — | — |
+| `reading_1` … `reading_4` | entity | `sensor, number` | `[air_sensor, air]`, `[solar_sensor, solar]`, `[salt]`, `[output_pool]` | `unit_of_measurement` |
+| `label_1` … `label_4` | text | — | — | — |
+| `freeze` | entity | `binary_sensor` | `[freeze]` | — |
 
-That's 12 of the 24 allowed. v1.1 adds `pump`, `pump_rpm`, `pump_power`, `pump_gpm`, `salt`, `chlor_output` and
-`superchlor` (19 in all), budget permitting (§5.4).
+That's 20 of the 24 allowed. A body option is the body's `water_heater`, or for a body no heater serves (the
+integration makes no `water_heater` for it) its `sensor.<body>_last_temp`: the state is the temperature,
+`unit_of_measurement` the unit, and the body has no setpoint or heat source (`is_heater()`, from the id). The heater
+`binary_sensor` options went in 0.3.0: heating comes from each body's own `water_heater`.
 
 ### 5.2 PoolModel (C++, in the tile object, so in PSRAM)
 
@@ -143,7 +143,9 @@ struct Body {            // pool or spa
   char mode[24];         // operation_mode
   char modes[6][24];     // operation_list (at most 6 kept)
   uint8_t mode_count;
-  bool heating;          // derived: on && any heater_N is on
+  char name[64];         // the owner's name (switch, else water_heater), without the controller's words
+  bool heater;           // a water_heater was chosen, not a temperature sensor
+  bool heating;          // the water_heater's state is `on`: a heater fires for this body now
 };
 
 struct Feature { Avail avail; bool on; char entity[48]; char name[32]; };
@@ -161,17 +163,21 @@ Entity ids for actions come from the options in `create()`, copied into fixed `c
 
 ```json
 { "entities": {
-  "pool_body":   { "state": "off", "name": "Backyard Pool",
+  "pool_body":   { "state": "idle", "name": "Backyard Pool",
                    "attributes": { "current_temperature": 69, "temperature": 90, "min_temp": 4, "max_temp": 104,
                                    "operation_mode": "Solar Pref",
                                    "operation_list": ["off","Gas Heater","Solar Heater","Solar Pref"],
                                    "temperature_unit": "°F" }, "updated": 1795000000 },
   "pool_switch": { "state": "off", "name": "Backyard Pool" },
+  "spa_body":    { "state": "on", "name": "Backyard Spa", "attributes": { … } },
   "feature_1":   { "state": "off", "name": "Backyard Cleaner" } } }
 ```
 
+A `water_heater`'s state is `off` (no heat source), `idle` (a source chosen, not firing) or `on` (firing now). A body
+given as a `sensor` carries its temperature as `state` and `unit_of_measurement` in its attributes.
+
 An option nobody filled in is absent, so its part is hidden. Names lose the device's prefix (the common leading
-words of the chosen entities' names, "Backyard ") and are cut to fit.
+words of *different* chosen names, "Backyard "; one name alone is kept whole) and are cut to fit.
 
 ### 5.4 Data budget — the main technical risk
 
@@ -214,7 +220,7 @@ name steps through `operation_list`, and the line under the name shows "Heat: <s
 
 | Service | Purpose | Notes |
 |---|---|---|
-| Pentair IntelliCenter (HACS: `dwradcliffe/intellicenter`, domain `intellicenter`) | All pool data and control | Required; local push, no cloud. Entity ids have no common prefix: the person picks them, helped by Fill from a device |
+| Pentair IntelliCenter (Marketplace, formerly HACS: `dwradcliffe/intellicenter`, domain `intellicenter`) | All pool data and control | Required; local push, no cloud. Entity ids have no common prefix: the person picks them, helped by Fill from a device |
 | Tessera app (HA add-on) | Sends entity states, carries out actions, builds firmware | `api: "0.26"`, on the main plugins index |
 
 No `permissions.network`, so there's no `cloud` attribute and no privacy link.
@@ -284,7 +290,9 @@ The plugin has no palette or fonts of its own. It uses Tessera's.
 | Pending | The key at `Tone::ACCENT` outline/fill at reduced strength plus "…"; never the on colour |
 | Warnings (freeze, unavailable, didn't respond) | `Tone::ALERT`; icons `snowflake`, `alert-circle`, `water-off` |
 | Surfaces | `theme::RAISED` for keys, `LINE` for dividers |
-| Icons | `pool` (plugin, pool), `hot-tub` where the screen has it, else `bathtub` (spa), `thermometer` (air), `fire` (heating), `weather-sunny` (solar source), `lightbulb` (light feature), `power` (switch feature), `robot-vacuum` (a feature named cleaner), `minus` / `plus`, `snowflake`, `alert-circle` |
+| Icons | `pool` (plugin, pool), `hot-tub` where the screen has it, else `bathtub` (spa), `thermometer` (air), `fire` (heating), `weather-sunny` (solar source), `lightbulb` (light feature), `power` (switch feature), `minus` / `plus`, `snowflake`, `alert-circle` |
+| Feature icons | By words at a word's start in the feature's name or id, first match: clean → `robot-vacuum`; light / lamp (or a `light`) → `lightbulb`, with group / show / all → `lightbulb-group`; blower / air → `fan`; waterfall / spillway / sheer / cascade → `waterfall`; fountain / laminar / deck → `fountain`; jet / bubbler / water → `water`; pump → `water-pump`; sprinkler / mist → `sprinkler`; else `power`. `waterfall`, `fountain`, `water-pump` only where the screen has them (`ui::covers()`), else `water` / `water` / `power` |
+| No heater | "No heater" in `MUTED` under the temperature; no dial, −/Set/+ or heat source |
 
 ---
 
@@ -294,7 +302,7 @@ The plugin has no palette or fonts of its own. It uses Tessera's.
 |---|---|---|---|
 | Page form | One tile, `sizes: { full: true }` | A card opened from a small tile; `full: true` plus smaller sizes | The spec asks for a page. The release has API 0.25+, so a whole-page-only tile works today. Smaller tiles come later as separate tile types |
 | Where entities come from | Tile options of kind `entity`, `from_device`, `matches` | The tile's own `domains` entity; hard-coded entity ids; `read_entities` + ESPHome `homeassistant` sensors | IntelliCenter ids have no prefix and vary per install. Fill from a device sets the page up in one pick. Options need no rebuild when changed |
-| "Heating" | Body on and any chosen heater `binary_sensor` on | The `HTMODE` attribute; a newer integration's `heating_status` | `HTMODE` is upper case (a manifest can't name it); `heating_status` isn't in the maker's installed version. The binary sensors exist in every version |
+| "Heating" | The body's own `water_heater` state is `on` (0.3.0) | Body on and any chosen heater `binary_sensor` on (to 0.2.2); `HTMODE`; `heating_status` | The state is per body, so pool and spa running at once on their own pumps are never both marked; the heater sensors say only that a heater fires, not for whom. `HTMODE` is upper case (a manifest can't name it) |
 | Last temperature | `current_temperature` of the `water_heater`, labelled "Last" while the body switch is off | The `*_last_temp` sensors | Same value on the maker's system; saves two entities of the data budget |
 | Control confirmation | Single tap plus a pending state (10 s), then "Didn't respond" | Press-and-hold or a confirm dialog | Spec decision: speed of use. Honesty comes from never painting an assumed state |
 | Commands | Explicit `turn_on`/`turn_off`; first setpoint tap at once, then coalesced 2 s | `toggle`; one action per tap; wait-then-send | Taps act on what the person saw; HA isn't flooded; a page left early still sends |
@@ -308,6 +316,7 @@ The plugin has no palette or fonts of its own. It uses Tessera's.
 
 | Version | Date | Summary |
 |---|---|---|
+| 1.6 | 2026-12-05 | 002, release 0.3.0: heating per body from its `water_heater` state; heater options dropped (20 options); a body option may be a temperature `sensor` (no heater: no dial, Set or source); owners' body names on panels and card titles; feature icons by name with `ui::covers()` fallbacks |
 | 1.0 | 2026-11-18 | Initial blueprint: one whole-page tile at API 0.26, 12 entity options with Fill from a device, pending-state control loop |
 | 1.5 | 2026-11-30 | Tile + body card: the tile's dial only shows (≤ 26 mm, none on a whole-page tile, whose press redraw with a ring lost every tap); a tap on a body's temperature opens `BodyCard` (the page in one-body mode) with a large `lv_arc` a finger drags (VALUE_CHANGED previews, RELEASED sends). Sizes 3x2–4x3 beside `full`. Top line: Reading/Label 1–4 |
 | 1.4 | 2026-11-27 | Panels with room get a dial: `lv_arc` (as `air_quality`), 270° from 40 % of `max_temp` to `max_temp`, dot at the water, knob at the setpoint; a tap on the ring (≥ 30 mm) sets the temperature. Rows keep no dial |
