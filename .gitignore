@@ -1,3 +1,12 @@
+# Bench output (holds local paths)
 .preview/
-.DS_Store
+
+# Personal dev notes and Claude setup: not part of the plugin
+ai/
+CLAUDE.md
+.claude/
+
+# Build and OS clutter
 __pycache__/
+*.pyc
+.DS_Store
